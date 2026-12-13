@@ -2,8 +2,10 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!78 &1
 TagManager:
-  serializedVersion: 2
-  tags: []
+  serializedVersion: 3
+  tags:
+  - "Xe \u0110ua"
+  - "M\u1EB7t \u0110\u01B0\u1EDDng"
   layers:
   - Default
   - TransparentFX
@@ -11,9 +13,9 @@ TagManager:
   - 
   - Water
   - UI
-  - 
-  - 
-  - 
+  - "V\u1EADt C\u1EA3n Camera"
+  - "B\u1EA3n \u0110\u1ED3 Thu Nh\u1ECF _ Theo D\xF5i"
+  - "Bi\u1EC3u T\u01B0\u1EE3ng B\u1EA3n \u0110\u1ED3 Thu Nh\u1ECF"
   - 
   - 
   - 
@@ -50,27 +52,4 @@ TagManager:
   - Light Layer 5
   - Light Layer 6
   - Light Layer 7
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  m_MigratedRenderPipelines: []

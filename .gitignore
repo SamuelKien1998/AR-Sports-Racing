@@ -112,3 +112,34 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Unity Recovery
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+
+# Build Output
+/Build game 3D/
+
+# Blender Source Files
+/Blender Game 3D/
+
+# Vuforia Configuration
+/Assets/Resources/VuforiaConfiguration.asset
+/Assets/Resources/VuforiaConfiguration.asset.meta
+
+# Vuforia Image Target
+/Assets/StreamingAssets/Vuforia/
+/Assets/StreamingAssets/Vuforia.meta
+
+# Vuforia Local Data
+/QCAR/
+
+# Vuforia SDK Package
+/Packages/com.ptc.vuforia.engine-11.4.4.tgz
+
+# Unity Input System Source Copy
+/NativeInputRuntime.cs
+
+# Vuforia Editor Image Target Data
+/Assets/Editor/Vuforia/
+/Assets/Editor/Vuforia.meta
