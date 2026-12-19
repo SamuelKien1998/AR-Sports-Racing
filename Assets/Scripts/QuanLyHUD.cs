@@ -53,25 +53,11 @@ public class QuanLyHUD : MonoBehaviour
         // cập nhật HUD thứ hạng
         CapNhatThuHang();
 
-        // kiểm tra tham chiếu giao diện núp gió
-        if (hudSlipstream == null) return;
+        // cập nhật HUD núp gió mỗi khung hình
+        CapNhatNupGio();
 
-        // cập nhật trạng thái hiện thị giao diện núp gió
-        hudSlipstream.SetActive(dangNupGio);
-
-        // kiểm tra tham chiếu giao diện cảnh báo hợp lệ
-        if (hudCanhBao == null || chuCanhBao == null) return;
-
-        // cập nhật trạng thái hiện thị cảnh báo
-        hudCanhBao.SetActive(viPham != LoaiViPham.Khong);
-
-        // cập nhật nội dung cảnh báo theo loại vi phạm
-        chuCanhBao.text = viPham switch
-        {
-            LoaiViPham.NguocChieu => "SAI HƯỚNG",
-            LoaiViPham.NgoaiDuong => "RA NGOÀI ĐƯỜNG ĐUA",
-            _ => ""
-        };
+        // cập nhật HUD canh báo vi phạm mỗi khung hình
+        CapNhatCanhBao();
     }
 
     // cập nhật HUD tốc độ
@@ -169,5 +155,33 @@ public class QuanLyHUD : MonoBehaviour
             // cập nhật màu chữ ô thứ hạng
             chuHang[i].color = dangChon ? mauChuChon : mauChuThuong;
         }
+    }
+
+    // cập nhật trạng thái hiện thị HUD núp gió
+    public void CapNhatNupGio()
+    {
+        // kiểm tra tham chiếu giao diện núp gió
+        if (hudSlipstream == null) return;
+
+        // cập nhật trạng thái hiện thị giao diện núp gió
+        hudSlipstream.SetActive(dangNupGio);
+    }
+
+    // cập nhật giao diện cảnh báo vi phạm
+    public void CapNhatCanhBao()
+    {
+        // kiểm tra tham chiếu giao diện cảnh báo hợp lệ
+        if (hudCanhBao == null || chuCanhBao == null) return;
+
+        // cập nhật trạng thái hiện thị cảnh báo
+        hudCanhBao.SetActive(viPham != LoaiViPham.Khong);
+
+        // cập nhật nội dung cảnh báo theo loại vi phạm
+        chuCanhBao.text = viPham switch
+        {
+            LoaiViPham.NguocChieu => "SAI HƯỚNG",
+            LoaiViPham.NgoaiDuong => "RA NGOÀI ĐƯỜNG ĐUA",
+            _ => ""
+        };
     }
 }

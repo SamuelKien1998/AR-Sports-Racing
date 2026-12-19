@@ -4,9 +4,9 @@ using System.Collections; // hỗ trợ IEnumerator để sử dụng Croutine
 
 public class QuanLyCheDoChoi : MonoBehaviour
 {
-    public GameObject cameraAR; // tham chiếu đến Camera nhận diện AR
+    
     public GameObject cameraXe; // tham chiếu đến Camera theo xe
-    public GameObject anhMucTieu; // tham chiếu đến ảnh mục tiêu AR
+    
     public GameObject giaoDien; // tham chiếu đến giao diện điều khiển xe
     public DieuKhienXe dieuKhien; // tham chiếu đến Script điều khiển xe
     public Rigidbody rbXe; // tham chiếu đến hệ thống vật lý của xe
@@ -19,7 +19,8 @@ public class QuanLyCheDoChoi : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        // khởi động cuộc đua khi Scene bắt đầu
+        BatDauDua();
     }
 
     // Update is called once per frame
@@ -56,14 +57,12 @@ public class QuanLyCheDoChoi : MonoBehaviour
         // chờ đến khung hình tiếp theo
         yield return null;
 
-        // tắt Camera nhận diện AR
-        cameraAR.SetActive(false);
+        
 
         // kích hoạt Camera theo xe
         cameraXe.SetActive(true);
 
-        // vô hiệu hóa ảnh mục tiêu sau khi nhận diện
-        anhMucTieu.SetActive(false);
+        
 
         
 

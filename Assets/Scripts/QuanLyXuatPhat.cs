@@ -97,6 +97,7 @@ public class QuanLyXuatPhat : MonoBehaviour
     // kích hoạt cơ chế tự chạy đội hình
     public void BatDauChayDoiHinh()
     {
+
         // ngăn kích hoạt trùng khi đang chạy đội hình
         if (dangChayDoiHinh)
         {
@@ -127,6 +128,7 @@ public class QuanLyXuatPhat : MonoBehaviour
     // xử lý kết thúc giai đoạn chạy đội hình
    public void KetThucChayDoiHinh()
     {
+
         // kết thúc trạng thái chạy đội hình
         dangChayDoiHinh = false;
 
@@ -145,5 +147,11 @@ public class QuanLyXuatPhat : MonoBehaviour
     {
         // trả về trạng thái cuộc đua
         return daBatDauDua;
+    }
+
+    // cung cấp trạng thái chạy đội hình của cuộc đua
+    public bool LayTrangThaiChayDoiHinh()
+    {
+        return dangChayDoiHinh;
     }
 }
