@@ -11,6 +11,10 @@ public class QuanLyNetwork : MonoBehaviour
     public string tenPhong = "Đua xe thể thao";
     public int soNguoiToiDa = 6;
 
+    [Header("Vị trí xuất phát")]
+    public Transform[] viTriTaoXe; // danh sách vị trí xuất phát của người chơi
+
+
     [Header("Giao diện Multiplayer")]
     public TextMeshProUGUI trangThaiKetNoi;
     public Button nutTaoPhong;
@@ -43,10 +47,43 @@ public class QuanLyNetwork : MonoBehaviour
     {
         // khởi tạo NetworkRuuner từ Prefab khi đủ điều kiện
         if (mauRunner == null || runner != null) return false;
+
+        // kiểm tra số lượng vị trí xuất phát
+        if (viTriTaoXe == null || viTriTaoXe.Length < soNguoiToiDa)
+        {
+            Debug.LogError("Không đủ vị trí xuất phát");
+            return false;
+        }
+
+        // kiểm tra từng vị trí xuất phát
+        for (int i = 0; i < soNguoiToiDa; i++)
+        {
+            if (viTriTaoXe[i] == null)
+            {
+                Debug.LogError($"Chưa gán vị trí xuất phát: {i + 1}");
+                return false;
+            }
+        }
+
         runner = Instantiate(mauRunner);
 
         // cho phép NetworkRunner cung cấp dữ liệu điều khiển của người chơi
         runner.ProvideInput = true;
+
+        // lấy Script quản lý tạo xe từ NetworkRunner
+        QuanLyTaoXe quanLyTaoXe = runner.GetComponent<QuanLyTaoXe>();
+
+        // kiểm tra Script quản lý tạo xe
+        if (quanLyTaoXe == null)
+        {
+            Debug.LogError("NetworkRunner thiếu QuanLyTaoXe");
+            XoaRunner();
+            return false;
+        }
+
+        // truyền danh sách vị trí xuất phát
+        quanLyTaoXe.viTriTaoXe = viTriTaoXe;
+
         return true;
     }
 
@@ -111,7 +148,7 @@ public class QuanLyNetwork : MonoBehaviour
                 EnableClientSessionCreation = false
             };
 
-            // 
+            // thực hiện kết nối và chờ kết quả từ Photon
             StartGameResult ketQua = await runner.StartGame(thongTinKetNoi);
 
             if (ketQua.Ok)

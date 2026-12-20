@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1474755077031342858}
   - component: {fileID: 752334622969099933}
   - component: {fileID: 3250357789519467002}
+  - component: {fileID: -3557703578176293550}
   m_Layer: 0
   m_Name: Network Runner
   m_TagString: Untagged
@@ -59,3 +60,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Fusion.Unity::Fusion.NetworkSceneManagerDefault
   IsSceneTakeOverEnabled: 1
   LogSceneLoadErrors: 1
+--- !u!114 &-3557703578176293550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7365538832785635214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d14319ce81d53f46b0794eddb36528c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::QuanLyTaoXe
+  mauXe: {fileID: 1503748224665237269, guid: ae4ede29a00cc3f408a7372485e950c4, type: 3}
+  viTriTaoXe: []
