@@ -11,17 +11,7 @@ public class CameraTheoXe : MonoBehaviour
     public LayerMask lopVatCan; // lọc các lớp vật thể mà Camera cần tránh
     public float banKinhQuet = 0.3f; // bán kính hình cầu dùng để quét vật cản Camera
     public float khoangAnToan = 0.1f; // khoảng cách lùi thêm để Camera không nằm quá sát vật cản
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+    
 
     // cập nhật Camera sau giai đoạn update của mỗi khung hình
     private void LateUpdate()
@@ -86,5 +76,11 @@ public class CameraTheoXe : MonoBehaviour
         Quaternion gocXoay = Quaternion.LookRotation(huongNhin);
 
         transform.rotation = Quaternion.Slerp(transform.rotation, gocXoay, tocDoXoay * Time.deltaTime);
+    }
+
+    // thay đổi chiếc xe mà Camera đang theo dõi
+    public void DatXeTheoDoi(Transform xeMoi)
+    {
+        xe = xeMoi;
     }
 }

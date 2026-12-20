@@ -27,6 +27,15 @@ public class QuanLyNetwork : MonoBehaviour
     private float lanCapNhatTiep;
     private bool dangRoiPhong;
     private bool daKetNoi;
+    private ThuThapDieuKhienXe thuThapDieuKhien; // tham chiếu đến hệ thống thu thập dữ liệu điều khiển
+    
+
+    private void Awake()
+    {
+        // lấy Component thu thập dữ liệu điều khiển
+        thuThapDieuKhien = GetComponent<ThuThapDieuKhienXe>();
+
+    }
 
     // Update is called once per frame
     private void Update()
@@ -48,6 +57,13 @@ public class QuanLyNetwork : MonoBehaviour
         // khởi tạo NetworkRuuner từ Prefab khi đủ điều kiện
         if (mauRunner == null || runner != null) return false;
 
+        // kiểm tra hệ thống thu thập dữ liệu điều khiể
+        if (thuThapDieuKhien == null)
+        {
+            Debug.LogError("Thiếu hệ thống thu thập dữ liệu điều khiển xe");
+            return false;
+        }
+
         // kiểm tra số lượng vị trí xuất phát
         if (viTriTaoXe == null || viTriTaoXe.Length < soNguoiToiDa)
         {
@@ -64,6 +80,9 @@ public class QuanLyNetwork : MonoBehaviour
                 return false;
             }
         }
+
+        // đặt lại dữ liệu điều khiển trước khi tạo NetworkRunner mới
+        thuThapDieuKhien.DatLaiDuLieu();
 
         runner = Instantiate(mauRunner);
 
@@ -83,6 +102,20 @@ public class QuanLyNetwork : MonoBehaviour
 
         // truyền danh sách vị trí xuất phát
         quanLyTaoXe.viTriTaoXe = viTriTaoXe;
+
+        // lấy Component quản lý sự kiện mạng
+        NetworkEvents suKienMang = runner.GetComponent<NetworkEvents>();
+
+        // kiểm tra Component NetworkEvents
+        if (suKienMang == null)
+        {
+            Debug.LogError("NetworkRunner thiếu NetworkEvents");
+            XoaRunner();
+            return false;
+        }
+
+        // đăng ký phương thức cung cấp dữ liệu điều khiển
+        suKienMang.OnInput.AddListener(CungCapDuLieu);
 
         return true;
     }
@@ -341,5 +374,17 @@ public class QuanLyNetwork : MonoBehaviour
         }
 
         runner = null;
+    }
+
+    public void CungCapDuLieu(NetworkRunner runnerHienTai, NetworkInput input)
+    {
+        // chỉ cung cấp dữ liệu cho NetworkRunner hiện tại
+        if (runnerHienTai != runner || thuThapDieuKhien == null) return;
+
+        // lấy toàn bộ dữ liệu điều khiển của người chơi
+        DuLieuDieuKhienXe duLieu = thuThapDieuKhien.LayDuLieu();
+
+        // cung cấp dữ liệu điều khiển cho Photon Fusion
+        input.Set(duLieu);
     }
 }
