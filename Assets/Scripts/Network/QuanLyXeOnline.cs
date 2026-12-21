@@ -5,10 +5,17 @@ public class QuanLyXeOnline : NetworkBehaviour
 {
     // lưu dữ liệu điều khiển nhận được qua mạng
     private DuLieuDieuKhienXe duLieuNhan;
-    private DieuKhienXe dieuKhienXe; // tham chiếu đến hệ thống xử lý vật lý xe
-    
-    private int soLanThieuLienTiep = 0; // đếm số lần thiếu dữ liệu liên tiếp
-   
+
+    // tham chiếu đến hệ thống xử lý vật lý xe
+    private DieuKhienXe dieuKhienXe; 
+
+    // đếm số lần thiếu dữ liệu liên tiếp
+    private int soLanThieuLienTiep = 0; 
+
+    // đồng bộ tốc độ hiện tại của xe từ Host đến các Client
+    [Networked] public float tocDoOnline { get; set; }
+
+
 
     // khởi tạo các tham chiếu cần thiết của xe Online
     private void Awake()
@@ -38,6 +45,15 @@ public class QuanLyXeOnline : NetworkBehaviour
 
         // dừng phương thức nếu đây không phải xe của mình
         if (!LaiXeCuaMinh()) return;
+
+        // tìm hệ thống HUD trong Scene
+        QuanLyHUD hud = FindFirstObjectByType<QuanLyHUD>();
+
+        // liên kết HUD với xe của người chơi hiện tại
+        if (hud != null)
+        {
+            hud.DatXeOnline(this);
+        }
 
         // tìm hệ thống Camera theo xe trong Scene
         CameraTheoXe cameraTheoXe = FindFirstObjectByType<CameraTheoXe>();
@@ -99,8 +115,8 @@ public class QuanLyXeOnline : NetworkBehaviour
         // truyền dữ liệu điều khiển đã kiểm tra vào hệ thống vật lý xe
         dieuKhienXe.DatDieuKhienOnline(duLieuNhan.ga, duLieuNhan.phanh, duLieuNhan.danhLai);
 
-        
-
+        // cập nhật tốc độ thực tế của xe để đồng bộ qua mạng
+        tocDoOnline = dieuKhienXe.LayTocDo();
         
 
        

@@ -4,29 +4,67 @@ using UnityEngine.UI;
 
 public class QuanLyHUD : MonoBehaviour
 {
-    public DieuKhienXe dieuKhien; // tham chiếu hệ thống điều khiển xe
-    public TextMeshProUGUI chuTocDo; // tham chiếu văn bản hiện thị tốc độ
-    public QuanLyVongDua quanLyVong; // tham chiếu hệ thống quản lý vòng đua
-    public TextMeshProUGUI chuVongDua; // tham chiếu văn bản hiện thị vòng đua
-    public Rigidbody xe; // tham chiếu Rigibody của xe người chơi
-    public TextMeshProUGUI chuThoiGian; // tham chiếu văn bản hiện thị thời gian đua
-    public QuanLyThoiGian quanLyThoiGian; // tham chiếu hệ thống quản lý thời gian
-    public TextMeshProUGUI chuThuHang; // tham chiếu văn bản hiện thị thứ hạng
-    public Image[] oHang; // tham chiếu các ô thứ hạng
-    public TextMeshProUGUI[] chuHang; // tham chiếu văn bản các ô thứ hạng
-    public Color32 mauNenThuong = new Color32(48, 59, 75, 255); // màu nền ô thứ hạng bình thường
-    public Color32 mauNenChon = new Color32(250, 204, 21, 255); // màu nền ô thứ hạng hiện tại
-    public Color32 mauChuThuong = new Color32(148, 163, 184, 255); // màu chữ ô thứ hạng bình thường
-    public Color32 mauChuChon = new Color32(20, 26, 35, 255); // màu chữ ô thứ hạng hiện tại
+    // tham chiếu hệ thống điều khiển xe
+    public DieuKhienXe dieuKhien; 
+
+    // tham chiếu văn bản hiện thị tốc độ
+    public TextMeshProUGUI chuTocDo; 
+
+    // tham chiếu hệ thống quản lý vòng đua
+    public QuanLyVongDua quanLyVong; 
+
+    // tham chiếu văn bản hiện thị vòng đua
+    public TextMeshProUGUI chuVongDua; 
+
+    // tham chiếu Rigibody của xe người chơi
+    public Rigidbody xe;
+
+    // tham chiếu văn bản hiện thị thời gian đua
+    public TextMeshProUGUI chuThoiGian; 
+
+    // tham chiếu hệ thống quản lý thời gian
+    public QuanLyThoiGian quanLyThoiGian;
+
+    // tham chiếu văn bản hiện thị thứ hạng
+    public TextMeshProUGUI chuThuHang; 
+
+    // tham chiếu các ô thứ hạng
+    public Image[] oHang;
+
+    // tham chiếu văn bản các ô thứ hạng
+    public TextMeshProUGUI[] chuHang;
+
+    // màu nền ô thứ hạng bình thường
+    public Color32 mauNenThuong = new Color32(48, 59, 75, 255);
+
+    // màu nền ô thứ hạng hiện tại
+    public Color32 mauNenChon = new Color32(250, 204, 21, 255); 
+
+    // màu chữ ô thứ hạng bình thường
+    public Color32 mauChuThuong = new Color32(148, 163, 184, 255); 
+
+    // màu chữ ô thứ hạng hiện tại
+    public Color32 mauChuChon = new Color32(20, 26, 35, 255); 
 
     // giới hạn thanh trượt kiểm thử từ hạng 1 đến hạng 6
     [Range(1, 6)]
     public int hangThu = 1; // lưu thứ hạng giả lập
 
-    public GameObject hudSlipstream; // tham chiếu giao diện núp gió
-    public bool dangNupGio = false; // lưu trạng thái núp gió giả lập
-    public GameObject hudCanhBao; // tham chiếu giao diện cảnh báo vi phạm
-    public TextMeshProUGUI chuCanhBao; // tham chiếu văn bản cảnh báo vi phạm
+    // tham chiếu giao diện núp gió
+    public GameObject hudSlipstream;
+
+    // lưu trạng thái núp gió giả lập
+    public bool dangNupGio = false;
+
+    // tham chiếu giao diện cảnh báo vi phạm
+    public GameObject hudCanhBao; 
+
+    // tham chiếu văn bản cảnh báo vi phạm
+    public TextMeshProUGUI chuCanhBao; 
+
+    // tham chiếu đến xe Online của người chơi hiện tại
+    private QuanLyXeOnline xeOnline;
+
     
     // các loại vi phạm trong cuộc đua
     public enum LoaiViPham
@@ -60,14 +98,32 @@ public class QuanLyHUD : MonoBehaviour
         CapNhatCanhBao();
     }
 
+    // tiếp nhận xe Online của người chơi hiện tại
+    public void DatXeOnline(QuanLyXeOnline xe)
+    {
+        // lưu tham chiếu đến xe Online để cập nhật HUD
+        xeOnline = xe;
+    }
+
     // cập nhật HUD tốc độ
     private void CapNhatTocDo()
     {
-        // kiểm tra tham chiếu hợp lệ
-        if (dieuKhien == null || chuTocDo == null) return;
+        // dừng cập nhật nếu không có Text hiện thị tốc độ
+        if (chuTocDo == null) return;
 
-        // lấy tốc độ hiện tại của xe
-        var tocDo = dieuKhien.LayTocDo();
+        // khởi tạo tốc độ mặc định
+        float tocDo = 0f;
+
+        // lấy tốc độ đã đồng bộ của xe Online
+        if (xeOnline != null && xeOnline.Object != null && xeOnline.Object.IsValid)
+        {
+            tocDo = xeOnline.tocDoOnline;
+        }
+        // lấy tốc độ của xe Offline
+        else if (dieuKhien != null)
+        {
+            tocDo = dieuKhien.LayTocDo();
+        }
 
         // làm tròn tốc độ để hiện thị
         var soTocDo = Mathf.RoundToInt(tocDo);
