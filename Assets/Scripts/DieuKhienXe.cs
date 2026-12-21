@@ -9,6 +9,8 @@ public class DieuKhienXe : MonoBehaviour
     private bool tuDong = false; // trạng thái điều khiển xe tự động
     [SerializeField] private float danhLai = 0f; // lưu mốc đánh lái của người chơi từ -1 đến 1
     [SerializeField] private float tocDo = 0f; // lưu tốc độ hiện tại của xe theo km/h
+    [SerializeField] private bool online = false; // xác định xe đang sử dụng chế độ điều khiển online
+    
 
     public WheelCollider banhTruocTrai; // điều khiển bánh xe vật lý trước trái
     public WheelCollider banhTruocPhai; // điều khiển bánh xe vật lý trước phải
@@ -37,17 +39,12 @@ public class DieuKhienXe : MonoBehaviour
             InputSystem.EnableDevice(Accelerometer.current);
         }
     }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
 
     // cập nhật dữ liệu điều khiển trong mỗi khung hình
     private void Update()
     {
-        // ngăn đọc thao tác người choi khi xe đang tự động chạy
-        if (tuDong)
+        // ngăn đọc điều khiển trực tiếp khi xe chạy tự động hoặc online
+        if (tuDong || online)
         {
             return;
         }
@@ -71,19 +68,30 @@ public class DieuKhienXe : MonoBehaviour
     // cập nhật các chức năng vật lý của xe
     void FixedUpdate()
     {
-        // cập nhật tốc độ hiện tại của xe trước khi xử lý vật lý
+        // ngăn xử lý vật lý Offline khi xe đang ở chế độ Online
+        if (online) return;
+
+        // xử lý vật lý xe Offline
+        XuLyVatLyXe();
+    }
+
+    // xử lý vật lý xe dùng chung cho Offline và Online
+    public void XuLyVatLyXe()
+    {
+        
+        // cập nhật tốc độ hiện tại của xe
         CapNhatTocDo();
 
-        // cập nhật mô-men xoắn để xe tăng tốc
+        // xử lý lực truyền động
         TangToc();
 
-        // cập nhật mô-men phanh cho cả bốn bánh xe
+        // xử lý lực phanh
         PhanhXe();
 
-        // cập nhật góc đánh lái của hai bánh trước theo tốc độ
+        // xử lý góc đánh lái
         DanhLai();
 
-        // cập nhật hệ thống hỗ trợ ổn định và giảm trượt ngang
+        // hỗ trợ ổn định và giảm trượt ngang
         OnDinhXe();
     }
 
@@ -267,5 +275,21 @@ public class DieuKhienXe : MonoBehaviour
     {
         // trả về tốc độ hiện tại của xe
         return tocDo;
+    }
+
+    // tiếp nhận dữ liệu điều khiển xe từ hệ thống Multiplayer
+    public void DatDieuKhienOnline(float mucGa, float mucPhanh, float mucLai)
+    {
+        // chỉ tiếp nhận dữ liệu khi xe đang ở chế độ Online
+        if (!online) return;
+
+        // tiếp nhận và giới hạn mức ga Online từ 0 đến 1
+        ga = Mathf.Clamp01(mucGa);
+
+        // tiếp nhận và giới hạn mức phanh Online từ 0 đến 1
+        phanh = Mathf.Clamp01(mucPhanh);
+
+        // tiếp nhận và giới hạn mức đánh lái Online từ -1 đến 1
+        danhLai = Mathf.Clamp(mucLai, -1f, 1f);
     }
 }

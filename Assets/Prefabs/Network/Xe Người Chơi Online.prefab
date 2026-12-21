@@ -904,6 +904,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DieuKhienXe
   danhLai: 0
   tocDo: 0
+  online: 1
   banhTruocTrai: {fileID: 6074161156188922220}
   banhTruocPhai: {fileID: 8565490321834549902}
   banhSauTrai: {fileID: 7862245030798056001}

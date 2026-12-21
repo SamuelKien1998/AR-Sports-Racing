@@ -9327,6 +9327,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DieuKhienXe
   danhLai: 0
   tocDo: 0
+  online: 0
   banhTruocTrai: {fileID: 1223665006}
   banhTruocPhai: {fileID: 1423871210}
   banhSauTrai: {fileID: 782572714}
@@ -11137,6 +11138,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DieuKhienXe
   danhLai: 0
   tocDo: 0
+  online: 0
   banhTruocTrai: {fileID: 77212492}
   banhTruocPhai: {fileID: 720382489}
   banhSauTrai: {fileID: 1494246451}

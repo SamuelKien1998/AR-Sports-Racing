@@ -5,9 +5,24 @@ public class QuanLyXeOnline : NetworkBehaviour
 {
     // lưu dữ liệu điều khiển nhận được qua mạng
     private DuLieuDieuKhienXe duLieuNhan;
-
+    private DieuKhienXe dieuKhienXe; // tham chiếu đến hệ thống xử lý vật lý xe
     
+    private int soLanThieuLienTiep = 0; // đếm số lần thiếu dữ liệu liên tiếp
+   
 
+    // khởi tạo các tham chiếu cần thiết của xe Online
+    private void Awake()
+    {
+        // lấy thành phần điều khiển vật lý trên cùng đối tượng xe
+        dieuKhienXe = GetComponent<DieuKhienXe>();
+
+        // kiểm tra thành phần điều khiển vật lý xe
+        if (dieuKhienXe == null)
+        {
+            // thông báo lỗi khi xe thiếu thành phần điều khiển
+            Debug.LogError("Không tìm thấy DieuKhienXe trên xe Online!", this);
+        }
+    }
 
     // kiểm tra xe có thuộc quyền điều khiển của mình hay không
     public bool LaiXeCuaMinh()
@@ -18,6 +33,9 @@ public class QuanLyXeOnline : NetworkBehaviour
     
     public override void Spawned()
     {
+        // tự động thiết lập vật lý khi xe được tạo trong phòng
+        ThietLapVatLyXe();
+
         // dừng phương thức nếu đây không phải xe của mình
         if (!LaiXeCuaMinh()) return;
 
@@ -38,11 +56,19 @@ public class QuanLyXeOnline : NetworkBehaviour
 
     public override void FixedUpdateNetwork()
     {
+        // dừng xử lý nếu không tìm thấy hệ thống vật lý xe
+        if (dieuKhienXe == null) return;
+
+        
+
         if (!HasStateAuthority) return;
 
         // lấy dữ liệu điều khiển của người chơi tương ứng
         if (GetInput<DuLieuDieuKhienXe>(out DuLieuDieuKhienXe duLieu))
         {
+            // đặt lại bộ đếm khi nhận được dữ liệu điều khiển
+            soLanThieuLienTiep = 0;
+
             // giới hạn giá trị ga nhận được
             duLieuNhan.ga = GioiHanGiaTri(duLieu.ga, 0f, 1f);
 
@@ -54,9 +80,67 @@ public class QuanLyXeOnline : NetworkBehaviour
         }
         else
         {
-            // đặt lại dữ liệu nếu không nhận được đầu vào
-            duLieuNhan = default;
+
+           
+
+            // tăng số lần thiếu dữ liệu liên tiếp
+            soLanThieuLienTiep++;
+
+            // chỉ xóa dữ liệu điều khiển khi thiếu quá 4 nhịp mạng liên tiếp
+            if (soLanThieuLienTiep > 4)
+            {
+                // ngắt ga, phanh và đánh lái khi mất dữ liệu kéo dài
+                duLieuNhan = default;
+            }
+
+            
         }
+
+        // truyền dữ liệu điều khiển đã kiểm tra vào hệ thống vật lý xe
+        dieuKhienXe.DatDieuKhienOnline(duLieuNhan.ga, duLieuNhan.phanh, duLieuNhan.danhLai);
+
+        
+
+        
+
+       
+    }
+
+    // xử lý vật lý xe Online theo nhịp vật lý của Unity
+    public void FixedUpdate()
+    {
+        // dừng xử lý khi đối tượng mạng chưa sẵn sàng
+        if (Object == null || !Object.IsValid) return;
+
+        // chỉ cho phép Host xử lý vật lý
+        if (!HasStateAuthority) return;
+
+        // dừng xử lý nếu thiếu hệ thống điều khiển xe
+        if (dieuKhienXe == null) return;
+
+        // thực hiện vật lý xe theo nhịp cố định của Unity
+        dieuKhienXe.XuLyVatLyXe();
+    }
+
+    // thiết lập trạng thái vật lý xe theo quyền quản lý mạng
+    public void ThietLapVatLyXe()
+    {
+        // lấy Rigibody ủa xe hiện tại
+        Rigidbody rb = GetComponent<Rigidbody>();
+
+        // dừng xử lý nếu xe không có Rigibody
+        if (rb == null) return;
+
+        // chỉ máy có quyền quản lý trạng thái mới xử lý vật lý
+        rb.isKinematic = !HasStateAuthority;
+
+        // chỉ sử dụng trọng lực trên máy có quyền quản lý trạng thái
+        rb.useGravity = HasStateAuthority;
+
+        // Host sử dụng nội suy vật lý, Client sử dụng nội suy mạng
+        rb.interpolation = HasStateAuthority
+            ? RigidbodyInterpolation.Interpolate
+            : RigidbodyInterpolation.None;
     }
 
     public float GioiHanGiaTri(float giaTri, float min, float max)
