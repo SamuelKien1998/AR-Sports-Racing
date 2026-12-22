@@ -4121,6 +4121,7 @@ MonoBehaviour:
   - {fileID: 249686421}
   - {fileID: 2086254720}
   - {fileID: 225186250}
+  giaoDienMultiplayer: {fileID: 665135078}
   trangThaiKetNoi: {fileID: 364796739}
   nutTaoPhong: {fileID: 2047315870}
   nutThamGiaPhong: {fileID: 486849329}

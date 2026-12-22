@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 using System.Threading.Tasks;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.InputSystem; // sử dụng hệ thống đầu vào mới của Unity
 
 public class QuanLyNetwork : MonoBehaviour
 {
@@ -16,6 +17,9 @@ public class QuanLyNetwork : MonoBehaviour
 
 
     [Header("Giao diện Multiplayer")]
+    // tham chiếu đến bảng giao diện Multiplayer
+    [SerializeField] private GameObject giaoDienMultiplayer;
+
     public TextMeshProUGUI trangThaiKetNoi;
     public Button nutTaoPhong;
     public Button nutThamGiaPhong;
@@ -40,6 +44,17 @@ public class QuanLyNetwork : MonoBehaviour
     // Update is called once per frame
     private void Update()
     {
+        // chỉ cho phép ẩn hiện giao diện khi đã kết nối và không đang rời phòng
+        if (daKetNoi && !dangRoiPhong && giaoDienMultiplayer != null)
+        {
+            // kiểm tra nguoi2 chơi vừa nhấn phìm Tab
+            if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+            {
+                // đảo ngược trạng thái hiện thị hiện tại của giao diện
+                HienGiaoDien(!giaoDienMultiplayer.activeSelf);
+            }
+        }
+
         // nếu chưa đến thời điểm cập nhật tiếp theo thì dừng phương thức
         if (Time.unscaledTime < lanCapNhatTiep) return;
 
@@ -193,6 +208,9 @@ public class QuanLyNetwork : MonoBehaviour
 
                 // truyền giá trị True vào phương thức CapNhatNutRoiPhong để mở khóa nút rời phòng
                 CapNhatNutRoiPhong(true);
+
+                // tự động ẩn giao diện Multiplayer khi kết nối thành công
+                HienGiaoDien(false);
             }
             else
             {
@@ -230,6 +248,16 @@ public class QuanLyNetwork : MonoBehaviour
     public async void ThamGiaPhong()
     {
         await KetNoi(GameMode.Client);
+    }
+
+    // điều khiển trạng thái ẩn và hiện giao diện Multiplayer
+    public void HienGiaoDien(bool hien)
+    {
+        // dừng xử lý nếu chưa gán giao diện Multiplayer
+        if (giaoDienMultiplayer == null) return;
+
+        // bật hoặc tắt giao diện Multiplayer
+        giaoDienMultiplayer.SetActive(hien);
     }
 
     public void CapNhatTrangThai(string noiDung, Color mau)
@@ -299,6 +327,9 @@ public class QuanLyNetwork : MonoBehaviour
             runner = null;
             daKetNoi = false;
 
+            // hiện lại giao diện Multiplayer khi rời phòng
+            HienGiaoDien(true);
+
             // thay đổi nội dung thông báo 
             CapNhatTrangThai("Đã rời phòng", Color.gray);
 
@@ -349,6 +380,9 @@ public class QuanLyNetwork : MonoBehaviour
         daKetNoi = false;
 
         XoaRunner();
+
+        // hiện lại giao diện Multiplayer khi mất kết nối
+        HienGiaoDien(true);
 
         // hiện thị thông báo mất kết nối
         CapNhatTrangThai("Mất kết nối", Color.red);
