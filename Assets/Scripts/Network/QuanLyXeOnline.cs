@@ -15,6 +15,9 @@ public class QuanLyXeOnline : NetworkBehaviour
     // đồng bộ tốc độ hiện tại của xe từ Host đến các Client
     [Networked] public float tocDoOnline { get; set; }
 
+    // đồng bộ trạng thái sẵn sàng của từng người chơi
+    [Networked] public NetworkBool SanSang { get; set; }
+
 
 
     // khởi tạo các tham chiếu cần thiết của xe Online
@@ -31,6 +34,27 @@ public class QuanLyXeOnline : NetworkBehaviour
         }
     }
 
+    // yêu cầu thay đổi trạng thái sẵn sàng của người chơi
+    public void DoiSanSang()
+    {
+        // dừng xử lý nếu đối tượng mạng không hợp lệ
+        if (Object == null || !Object.IsValid) return;
+
+        // chỉ cho phép người chơi thay đổi trạng thái của chính mình
+        if (!LaiXeCuaMinh()) return;
+
+        // gửi trạng thái ngược lại đến Host
+        RPC_DatSanSang(!SanSang);
+    }
+
+    // gửi yêu cầu thay đổi trạng thái sẵn sàng đến Host
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RPC_DatSanSang(bool trangThai)
+    {
+        // cập nhật trạng thái sẵn sàng của người chơi
+        SanSang = trangThai;
+    }
+
     // kiểm tra xe có thuộc quyền điều khiển của mình hay không
     public bool LaiXeCuaMinh()
     {
@@ -45,6 +69,15 @@ public class QuanLyXeOnline : NetworkBehaviour
 
         // dừng phương thức nếu đây không phải xe của mình
         if (!LaiXeCuaMinh()) return;
+
+        // tìm hệ thống quản lý Multiplayer trong Scene
+        QuanLyNetwork quanLyNetwork = FindFirstObjectByType<QuanLyNetwork>();
+        
+        // liên kết xe của người chơi với hệ thống sẵn sàng
+        if (quanLyNetwork != null)
+        {
+            quanLyNetwork.DatXeCuaMinh(this);
+        }
 
         // tìm hệ thống HUD trong Scene
         QuanLyHUD hud = FindFirstObjectByType<QuanLyHUD>();

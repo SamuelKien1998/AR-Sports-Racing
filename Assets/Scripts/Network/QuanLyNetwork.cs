@@ -41,6 +41,18 @@ public class QuanLyNetwork : MonoBehaviour
     public TextMeshProUGUI soNguoiChoi;
     public Button nutRoiPhong;
 
+    [Header("Hệ thống sẵn sàng")]
+
+    // nút xác nhận hoặc hủy sẵn sàng
+    [SerializeField] private Button nutSanSang;
+
+    // Text trên nút sẵn sàng
+    [SerializeField] private TextMeshProUGUI chuSanSang;
+
+    // hiện thị số người đã sẵn sàng
+    [SerializeField] private TextMeshProUGUI soNguoiSanSang;
+
+
     private NetworkRunner runner;
     private bool dangKetNoi;
     private float lanCapNhatTiep;
@@ -53,6 +65,21 @@ public class QuanLyNetwork : MonoBehaviour
 
     // xác định hiệu ứng đang chạy
     private bool dangChayHieuUng = false;
+
+    // tham chiếu đến xe của người chơi hiện tại
+    private QuanLyXeOnline xeCuaMinh;
+
+    // đang chờ Host xác nhận yêu cầu
+    private bool dangChoPhanHoi = false;
+
+    // lưu trạng thái sẵn sàng mà người chơi yêu cầu
+    private bool trangThaiYeuCau;
+
+    // lưu thời điểm bắt đầ chờ Host phản hồi
+    private float thoiDiemGui;
+
+    // giới hạn thời gian chờ phản hồi
+    private const float thoiGianChoToiDa = 5f;
 
 
     private void Awake()
@@ -94,6 +121,12 @@ public class QuanLyNetwork : MonoBehaviour
             }
         }
 
+        // kiểm tra phản hồi trạng thái sẵn sàng từ Host mỗi khung hình
+        KiemTraPhanHoi();
+
+        // cập nhật nội dung và khả năng tương tác của nút sẵn sàng
+        CapNhatNutSanSang();
+
         // nếu chưa đến thời điểm cập nhật tiếp theo thì dừng phương thức
         if (Time.unscaledTime < lanCapNhatTiep) return;
 
@@ -102,6 +135,9 @@ public class QuanLyNetwork : MonoBehaviour
 
         // gọi phương thức đã viết để lấy dữ liệu phòng và hiện thị số người chơi
         CapNhatSoNguoiChoi();
+
+        // cập nhật số người chơi đã sẵn sàng mỗi 0,5 giây
+        CapNhatSoNguoiSanSang();
 
         XuLyMatKetNoi();
     }
@@ -387,6 +423,179 @@ public class QuanLyNetwork : MonoBehaviour
 
         // bắt đầu phát hiệu ứng giao diện
         StartCoroutine(PhatHieuUng(hien));
+    }
+
+    // tiếp nhận xe Online của người chơi hiện tại
+    public void DatXeCuaMinh(QuanLyXeOnline xe)
+    {
+        // dừng xử lý nếu chưa có xe hoặc đối tượng mạng không hợp lệ
+        if (xe == null || xe.Object == null || !xe.Object.IsValid) return;
+
+        // chỉ tiếp nhận xe thuộc quyền điều khiển của người chơi
+        if (!xe.LaiXeCuaMinh()) return;
+
+        // lưu tham chiếu đến xe của người chơi hiện tại
+        xeCuaMinh = xe;
+
+        // đặt lại trạng thái chờ phản hồi khi tiếp nhận xe mới
+        dangChoPhanHoi = false;
+    }
+
+    // xử lý khi người chơi nhấn nút sẵn sàng
+    public void NhanSanSang()
+    {
+        // dừng xử lý nếu chưa kết nối hoặc dang rời phòng
+        if (!daKetNoi || dangRoiPhong) return;
+
+        // ngăn gửi yêu cầu liên tục khi đang chờ Host phản hời
+        if (dangChoPhanHoi) return;
+
+        // kiểm tra xe của người chơi còn hợp lệ
+        if (xeCuaMinh == null || xeCuaMinh.Object == null || !xeCuaMinh.Object.IsValid) return;
+
+        // kiểm tra quyền điều khiển xe
+        if (!xeCuaMinh.LaiXeCuaMinh()) return;
+
+        // bắt đầu chờ Host xác nhận
+        dangChoPhanHoi = true;
+
+        // lưu trạng thái sẵn sàng mong muốn
+        trangThaiYeuCau = !xeCuaMinh.SanSang;
+
+        // ghi nhận thời điểm gửi yêu cầu
+        thoiDiemGui = Time.unscaledTime;
+
+        // gửi yêu cầu thay đổi trạng thái sẵn sàng
+        xeCuaMinh.DoiSanSang();
+    }
+
+    // kiểm tra kết quả yêu cầu thay đổi trạng thái sẵn sàng
+    public void KiemTraPhanHoi()
+    {
+        // dừng xử lý nếu không có yêu cầu đang chờ
+        if (!dangChoPhanHoi) return;
+
+        // hủy trạng thái chờ nếu mất kết nối hoặc xe không còn hợp lệ
+        if (!daKetNoi || dangRoiPhong || xeCuaMinh == null ||
+            xeCuaMinh.Object == null || !xeCuaMinh.Object.IsValid)
+        {
+            dangChoPhanHoi = false;
+            return;
+        }
+
+        // kiểm tra trạng thái Host đồng bộ đã đúng với yêu cầu hay chưa
+        if (xeCuaMinh.SanSang == trangThaiYeuCau)
+        {
+            dangChoPhanHoi = false;
+            return;
+        }
+
+        // tính thời gian đã chờ phản hời
+        float thoiGianDaCho = Time.unscaledTime - thoiDiemGui;
+
+        // cho phép gửi lại yêu cầu nếu đã chờ quá lâu
+        if (thoiGianDaCho >= thoiGianChoToiDa)
+        {
+            dangChoPhanHoi = false;
+        }
+    }
+
+    // cập nhật nội dung và khả năng tương tác của nút sẵn sàng
+    public void CapNhatNutSanSang()
+    {
+        // dừng xử lý nếu chưa gán giao diện
+        if (nutSanSang == null || chuSanSang == null) return;
+
+        // kiểm tra xe của người chơi có hợp lệ hay không
+        bool xeHopLe = xeCuaMinh != null &&
+                                    xeCuaMinh.Object != null &&
+                                    xeCuaMinh.Object.IsValid &&
+                                    xeCuaMinh.LaiXeCuaMinh();
+
+        // xác định điều kiện cho phép nhấn nút
+        bool choPhep = daKetNoi && !dangRoiPhong && xeHopLe && !dangChoPhanHoi;
+
+        // cập nhật khả năng tương tác của nút
+        nutSanSang.interactable = choPhep;
+
+        // hiện thị trạng thái đang chờ Host phản hồi
+        if (dangChoPhanHoi)
+        {
+            chuSanSang.text = "ĐANG XỬ LÝ........";
+            return;
+        }
+
+        // cập nhật nội dung nút theo trạng thái sẵn sàng
+        chuSanSang.text = daKetNoi && xeHopLe && xeCuaMinh.SanSang
+            ? "HỦY SẴN SÀNG"
+            : "SẴN SÀNG";
+    }
+
+    // đếm số người chơi đã sẵn sàng trong phòng
+    public int DemNguoiSanSang()
+    {
+        // trả về 0 nếu chưa kết nối hoặc Runner không hoạt động
+        if (!daKetNoi || runner == null || !runner.IsRunning) return 0;
+
+        // khởi tạo bộ đếm người chơi đã sẵn sàng
+        int soLuong = 0;
+
+        // lấy danh sách xe Online của Runner hiện tại
+        var danhSachXe = runner.GetAllBehaviours<QuanLyXeOnline>();
+
+        // duyệt từng người chơi đang hoạt động trong phòng
+        foreach (var nguoiChoi in runner.ActivePlayers)
+        {
+            // tìm xe tương ứng với người chơi
+            foreach (var xe in danhSachXe)
+            {
+                // bỏ qua xe không hợp lệ
+                if (xe == null || xe.Object == null || !xe.Object.IsValid) continue;
+
+                // bỏ qua xe thuộc người chơi khác
+                if (xe.Object.InputAuthority != nguoiChoi) continue;
+
+                // tăng bộ đếm nếu người chơi đã sẵn sàng
+                if (xe.SanSang)
+                {
+                    soLuong++;
+                }
+
+                // kết thúc tìm kiếm xe của người chơi hiện tại
+                break;
+            }
+        }
+
+        // trả về tổng số người chơi đã sẵn sàng
+        return soLuong;
+    }
+
+    // cập nhật số người chơi đã sẵn sàng lên giao diện
+    public void CapNhatSoNguoiSanSang()
+    {
+        // dừng xử lý nếu chưa gán Text hiện thị
+        if (soNguoiSanSang == null) return;
+
+        // hiện thị trạng thái mặc định khi chưa kết nối
+        if (!daKetNoi || runner == null || !runner.IsRunning)
+        {
+            soNguoiSanSang.text = "Sẵn sàng: --/--";
+            return;
+        }
+
+        // đếm số người chơi đã sẵn sàng
+        int daSanSang = DemNguoiSanSang();
+
+        // đếm tổng số người chơi đang hoạt động trong phòng
+        int tongNguoiChoi = 0;
+
+        foreach (var nguoiChoi in runner.ActivePlayers)
+        {
+            tongNguoiChoi++;
+        }
+
+        // hiện thị số người đã sẵn sàng trên tổng số người chơi
+        soNguoiSanSang.text = $"Sẵn sàng: {daSanSang}/{tongNguoiChoi}";
     }
 
     public void CapNhatTrangThai(string noiDung, Color mau)
