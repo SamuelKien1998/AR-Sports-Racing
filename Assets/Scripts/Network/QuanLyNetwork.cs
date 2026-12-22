@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using TMPro;
 using UnityEngine.UI;
 using UnityEngine.InputSystem; // sử dụng hệ thống đầu vào mới của Unity
+using UnityEngine.Playables; // sử dụng hệ thống điều khiển Timeline
+using System.Collections; // sử dụng Coroutine để chờ hiệu ứng hoàn thành
 
 public class QuanLyNetwork : MonoBehaviour
 {
@@ -20,6 +22,19 @@ public class QuanLyNetwork : MonoBehaviour
     // tham chiếu đến bảng giao diện Multiplayer
     [SerializeField] private GameObject giaoDienMultiplayer;
 
+    [Header("Hiệu ứng giao diện Multiplayer")]
+
+    // điều khiển Timeline hiện giao diện
+    [SerializeField] private PlayableDirector hieuUngHien;
+
+    // diều khiển Timeline ẩn giao diện
+    [SerializeField] private PlayableDirector hieuUngAn;
+
+    // quản lý độ hiện thị  và tương tác
+    [SerializeField] private CanvasGroup nhomGiaoDien;
+
+    
+
     public TextMeshProUGUI trangThaiKetNoi;
     public Button nutTaoPhong;
     public Button nutThamGiaPhong;
@@ -32,13 +47,37 @@ public class QuanLyNetwork : MonoBehaviour
     private bool dangRoiPhong;
     private bool daKetNoi;
     private ThuThapDieuKhienXe thuThapDieuKhien; // tham chiếu đến hệ thống thu thập dữ liệu điều khiển
-    
+
+    // lưu trạng thái hiện thị mong muốn
+    private bool dangHien = true;
+
+    // xác định hiệu ứng đang chạy
+    private bool dangChayHieuUng = false;
+
 
     private void Awake()
     {
         // lấy Component thu thập dữ liệu điều khiển
         thuThapDieuKhien = GetComponent<ThuThapDieuKhienXe>();
 
+        // khởi tạo trạng thái hiện thị giao diện Multiplayer
+        dangHien = true;
+        dangChayHieuUng = false;
+
+        // đảm bảo giao diện được bật khi khởi động
+        if (giaoDienMultiplayer != null)
+        {
+            giaoDienMultiplayer.SetActive(true);
+        }
+
+        // khôi phục độ hiện thị ban đầu
+        if (nhomGiaoDien != null)
+        {
+            nhomGiaoDien.alpha = 1f;
+        }
+
+        // cho phép người chơi tương tác với giao diện
+        DatTuongTac(true);
     }
 
     // Update is called once per frame
@@ -50,8 +89,8 @@ public class QuanLyNetwork : MonoBehaviour
             // kiểm tra nguoi2 chơi vừa nhấn phìm Tab
             if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
             {
-                // đảo ngược trạng thái hiện thị hiện tại của giao diện
-                HienGiaoDien(!giaoDienMultiplayer.activeSelf);
+                // đảo ngược trạng thái hiện thị mong muốn của giao diện
+                HienGiaoDien(!dangHien);
             }
         }
 
@@ -250,14 +289,104 @@ public class QuanLyNetwork : MonoBehaviour
         await KetNoi(GameMode.Client);
     }
 
+    // quản lý khả năng tương tác của giao diện Multiplayer
+    public void DatTuongTac(bool choPhep)
+    {
+        // dừng xử lý nếu chưa gán Canvas Group
+        if (nhomGiaoDien == null) return;
+
+        // cho phép hoặc khóa tương tác với các nút
+        nhomGiaoDien.interactable = choPhep;
+
+        // cho phép hoặc ngăn giao diện chặn thao tác chuột
+        nhomGiaoDien.blocksRaycasts = choPhep;
+    }
+
+    // xử lý trạng thái giao diện sau khi hiệu ứng kết thúc
+    public void KetThucHieuUng(bool hien)
+    {
+        // xác nhận hiệu ứng đã kết thúc
+        dangChayHieuUng = false;
+
+        
+
+        // chỉ cho phép tương tác khi giao diện đã hiện hoàn toàn
+        DatTuongTac(hien);
+
+        // tắt đối tượng giao diện sau khi hoàn thành hiệu ứng ẩn
+        if (!hien && giaoDienMultiplayer != null)
+        {
+            giaoDienMultiplayer.SetActive(false);
+        }
+
+        // kiểm tra yêu cầu hiện thị mới khi hiệu ứng vừa kết thúc
+        if (dangHien != hien)
+        {
+            // thực hiện yêu cầu hiện thị mới
+            HienGiaoDien(dangHien);
+        }
+    }
+
+    // phát hiệu ứng hiện hoặc ẩn giao diện Multiplayer
+    public IEnumerator PhatHieuUng(bool hien)
+    {
+        // xác nhận đang phát hiệu ứng
+        dangChayHieuUng = true;
+
+        // khóa tương tác trong quá trình phát hiệu ứng
+        DatTuongTac(false);
+
+        // chọn Timeline tương ứng với trạng thái yêu cầu
+        PlayableDirector hieuUng = hien ? hieuUngHien : hieuUngAn;
+
+        // dừng Timeline trước đó để tránh xung đột
+        hieuUngHien.Stop();
+        hieuUngAn.Stop();
+
+        // bật đối tượng giao diện để phát hoạt ảnh
+        giaoDienMultiplayer.SetActive(true);
+
+        // đưa Timeline về thời điểm bắt đầu
+        hieuUng.time = 0;
+
+        // áp dụng trạng thái đầu tiên của Timeline
+        hieuUng.Evaluate();
+
+        // bắt đầu phát hiệu ứng
+        hieuUng.Play();
+
+        // chờ Timeline phát hết thời lượng
+        yield return new WaitForSecondsRealtime((float)hieuUng.duration);
+
+        // xử lý trạng thái giao diện khi hiệu ứng kết thúc
+        KetThucHieuUng(hien);
+    }
+
     // điều khiển trạng thái ẩn và hiện giao diện Multiplayer
     public void HienGiaoDien(bool hien)
     {
         // dừng xử lý nếu chưa gán giao diện Multiplayer
         if (giaoDienMultiplayer == null) return;
 
-        // bật hoặc tắt giao diện Multiplayer
-        giaoDienMultiplayer.SetActive(hien);
+        // lưu trạng thái hiện thị mong muốn
+        dangHien = hien;
+
+        // chờ hiệu ứng hiện tại hoàn thành 
+        if (dangChayHieuUng) return;
+
+        // bỏ qua nếu giao diện đã ở trạng thái yêu cầu
+        if (giaoDienMultiplayer.activeSelf == hien) return;
+
+        // sử dụng cách ẩn hiện trực tiếp nếu thiếu tham chiếu Timeline
+        if (hieuUngHien == null || hieuUngAn == null || nhomGiaoDien == null)
+        {
+            giaoDienMultiplayer.SetActive(hien);
+            DatTuongTac(hien);
+            return;
+        }
+
+        // bắt đầu phát hiệu ứng giao diện
+        StartCoroutine(PhatHieuUng(hien));
     }
 
     public void CapNhatTrangThai(string noiDung, Color mau)
