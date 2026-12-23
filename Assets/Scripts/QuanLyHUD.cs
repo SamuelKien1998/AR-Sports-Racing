@@ -194,7 +194,21 @@ public class QuanLyHUD : MonoBehaviour
             cuocDuaOnline.Object != null &&
             cuocDuaOnline.Object.IsValid)
         {
-            thoiGian = cuocDuaOnline.LayThoiGianDua();
+            // kiểm tra xe của người chơi đã về đích hay chưa
+            if (xeOnline != null &&
+                xeOnline.Object != null &&
+                xeOnline.Object.IsValid &&
+                xeOnline.HasInputAuthority &&
+                xeOnline.DaVeDich)
+            {
+                // hiện thị thành tích cố định khi đã về đích
+                thoiGian = cuocDuaOnline.LayThoiGianHoanThanh(xeOnline);
+            }
+            else
+            {
+                // tiếp tục cập nhật thời gian cuộc đua
+                thoiGian = cuocDuaOnline.LayThoiGianDua();
+            }
         }
         // lấy thời gian từ hệ thống Offline
         else if (quanLyThoiGian != null)

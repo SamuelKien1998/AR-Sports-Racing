@@ -7,7 +7,10 @@ public class QuanLyXeOnline : NetworkBehaviour
     private DuLieuDieuKhienXe duLieuNhan;
 
     // tham chiếu đến hệ thống xử lý vật lý xe
-    private DieuKhienXe dieuKhienXe; 
+    private DieuKhienXe dieuKhienXe;
+
+    // tham chiếu hệ thống quản lý cuộc đua Online
+    private QuanLyCuocDuaOnline cuocDuaOnline;
 
     // đếm số lần thiếu dữ liệu liên tiếp
     private int soLanThieuLienTiep = 0; 
@@ -29,6 +32,10 @@ public class QuanLyXeOnline : NetworkBehaviour
 
     // đồng bộ trạng thái hoàn thành cuộc đua
     [Networked] public NetworkBool DaVeDich { get; set; }
+
+    // đồng bộ thời điểm về đích của từng xe
+    [Networked] public int TickHoanThanh { get; set; }
+
 
 
     // khởi tạo các tham chiếu cần thiết của xe Online
@@ -78,6 +85,9 @@ public class QuanLyXeOnline : NetworkBehaviour
         // chỉ Host được khởi tạo dữ liệu vòng đua
         if (HasStateAuthority)
         {
+            // tìm hệ thống quản lý cuộc đua trên Host
+            cuocDuaOnline = FindFirstObjectByType<QuanLyCuocDuaOnline>();
+
             // chưa hoàn thành vòng đua nào
             SoVongDaHoanThanh = 0;
 
@@ -86,6 +96,9 @@ public class QuanLyXeOnline : NetworkBehaviour
 
             // chưa hoàn thành cuộc đua
             DaVeDich = false;
+
+            // đặt lại thời điểm hoàn thành cuộc đua
+            TickHoanThanh = 0;
         }
 
         // chỉ xử lý xe của người chơi trên máy hiện tại
@@ -185,6 +198,18 @@ public class QuanLyXeOnline : NetworkBehaviour
         if (SoVongDaHoanThanh >= 3)
         {
             DaVeDich = true;
+
+            // ghi nhận thời điểm xe hoàn thành đủ 3 vòng
+            TickHoanThanh = Runner.Tick.Raw;
+
+            // kiểm tra hệ thống quản lý cuộc đua
+            if (cuocDuaOnline != null &&
+                cuocDuaOnline.Object != null &&
+                cuocDuaOnline.Object.IsValid)
+            {
+                // gửi thông tin xe để xác nhận người chiến thắng
+                cuocDuaOnline.XacNhanChienThang(this);
+            }
         }
     }
 

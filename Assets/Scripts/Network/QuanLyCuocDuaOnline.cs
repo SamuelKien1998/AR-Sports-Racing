@@ -23,6 +23,12 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
     // đồng bộ Tick bắt đầu cuộc đua giữa Host và Client
     [Networked] public int TickXuatPhat { get; set; }
 
+    // đồng bộ người chơi chiến thắng cuộc đua
+    [Networked] public PlayerRef NguoiChienThang { get; set; }
+
+    // đồng bộ thời điểm người chiến thắng về đích
+    [Networked] public int TickVeDich { get; set; }
+
 
     // thời gian đếm ngược trước khi xuất phát
     [SerializeField] private float thoiGianDemNguoc = 5f;
@@ -84,6 +90,12 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
 
         // đặt lại mốc thời gian xuất phát
         TickXuatPhat = 0;
+
+        // khởi tạo trạng thái chưa có người chiến thắng
+        NguoiChienThang = PlayerRef.None;
+
+        // đặt lại thời điểm về đích
+        TickVeDich = 0;
     }
 
     // cập nhật các giai đoạn xuất phát theo nhịp mạng
@@ -217,6 +229,80 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
         int soTick = Runner.Tick.Raw - TickXuatPhat;
 
         // chuyển số Tick thành giay và tránh giá trị âm
+        return Mathf.Max(0f, soTick * Runner.DeltaTime);
+    }
+
+    // xác nhận người chiến thắng cuộc đua
+    public void XacNhanChienThang(QuanLyXeOnline xe)
+    {
+        // chỉ Host được xác nhận kết quả
+        if (!HasStateAuthority) return;
+
+        // chỉ xử lý khi cuộc đua đang diễn ra
+        if (TrangThai != TrangThaiDua.DangDua) return;
+
+        // không thay đổi kết quả đã xác nhận
+        if (NguoiChienThang != PlayerRef.None) return;
+
+        // kiểm tra xe hợp lệ
+        if (xe == null || xe.Object == null || !xe.Object.IsValid) return;
+
+        // kiểm tra xe đã hoàn thành đủ 3 vòng
+        if (!xe.DaVeDich || xe.SoVongDaHoanThanh < 3) return;
+
+        // kiểm tra xe có người chơi điều khiển
+        if (xe.Object.InputAuthority == PlayerRef.None) return;
+
+        // lưu người chơi chiến thắng
+        NguoiChienThang = xe.Object.InputAuthority;
+
+        // ghi nhận thời điểm về đích
+        TickVeDich = Runner.Tick.Raw;
+    }
+
+    // tính thời gian hoàn thành của người chiến thắng
+    public float LayThoiGianChienThang()
+    {
+        // chưa có người chiến thắng
+        if (NguoiChienThang == PlayerRef.None) return 0f;
+
+        // tính số Tick từ lúc xuất phát đến khi về đích
+        int soTick = TickVeDich - TickXuatPhat;
+
+        // chuyển số Tick thành giây
+        return Mathf.Max(0f, soTick * Runner.DeltaTime);
+    }
+
+    // kiểm tra người chơi hiện tại có chiến thắng hay không
+    public bool LaNguoiChienThang()
+    {
+        // kiểm tra đối tượng mạng hợp lệ
+        if (Object == null || !Object.IsValid) return false;
+
+        // chưa có người chiến thắng
+        if (NguoiChienThang == PlayerRef.None) return false;
+
+        // so sánh người chiến thắng với người chơi hiện tại
+        return NguoiChienThang == Runner.LocalPlayer;
+    }
+
+    // tính thời gian hoàn thành của từng người chơi
+    public float LayThoiGianHoanThanh(QuanLyXeOnline xe)
+    {
+        // kiểm tra hệ thống cuộc đua hợp lệ
+        if (Object == null || !Object.IsValid) return 0f;
+
+        // kiểm tra xe hợp lệ
+        if (xe == null || xe.Object == null || !xe.Object.IsValid)
+            return 0f;
+
+        // xe chưa hoàn thành cuộc đua
+        if (!xe.DaVeDich) return 0f;
+
+        // tính số Tick từ lúc xuất phát đến khi xe về đích
+        int soTick = xe.TickHoanThanh - TickXuatPhat;
+
+        // chuyển số Tick thành giây
         return Mathf.Max(0f, soTick * Runner.DeltaTime);
     }
 
