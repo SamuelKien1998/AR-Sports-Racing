@@ -18,6 +18,9 @@ public class QuanLyXeOnline : NetworkBehaviour
     // đồng bộ trạng thái sẵn sàng của từng người chơi
     [Networked] public NetworkBool SanSang { get; set; }
 
+    // đồng bộ trạng thái cho phép người chơi điều khiển xe
+    [Networked] public NetworkBool choPhepLai { get; set; }
+
 
 
     // khởi tạo các tham chiếu cần thiết của xe Online
@@ -111,6 +114,25 @@ public class QuanLyXeOnline : NetworkBehaviour
         
 
         if (!HasStateAuthority) return;
+
+        // khóa điều khiển khi chưa được phép xuất phát
+        if (!choPhepLai)
+        {
+            // xóa dữ liệu điều khiển cũ
+            duLieuNhan = default;
+
+            // đặt lại số lần thiếu dữ liệu liên tiếp
+            soLanThieuLienTiep = 0;
+
+            // ngắt ga, giữ phành tối đa và đưa bánh xe về hướng thẳng
+            dieuKhienXe.DatDieuKhienOnline(0f, 1f, 0f);
+
+            // tiếp tục đồng bộ tốc độ thực tế của xe
+            tocDoOnline = dieuKhienXe.LayTocDo();
+
+            // bỏ qua dữ liệu điều khiển của người chơi
+            return;
+        }
 
         // lấy dữ liệu điều khiển của người chơi tương ứng
         if (GetInput<DuLieuDieuKhienXe>(out DuLieuDieuKhienXe duLieu))

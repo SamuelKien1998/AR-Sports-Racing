@@ -284,8 +284,7 @@ public class QuanLyNetwork : MonoBehaviour
                 // truyền giá trị True vào phương thức CapNhatNutRoiPhong để mở khóa nút rời phòng
                 CapNhatNutRoiPhong(true);
 
-                // tự động ẩn giao diện Multiplayer khi kết nối thành công
-                HienGiaoDien(false);
+                
             }
             else
             {
@@ -596,6 +595,35 @@ public class QuanLyNetwork : MonoBehaviour
 
         // hiện thị số người đã sẵn sàng trên tổng số người chơi
         soNguoiSanSang.text = $"Sẵn sàng: {daSanSang}/{tongNguoiChoi}";
+    }
+
+    // kiểm tra điều kiện bắt đầu đếm ngược xuất
+    public bool DuDieuKienXuatPhat()
+    {
+        // kiểm tra trạng thái kết nối của phòng
+        if (!daKetNoi || dangRoiPhong || runner == null || !runner.IsRunning)
+            return false;
+
+        // chỉ cho phép Host kiểm tra điều kiện xuất phát
+        if (!runner.IsServer) return false;
+
+        // khởi tạo tổng số người chơi
+        int tongNguoiChoi = 0;
+
+        // đếm số người chơi đang hoạt động trong phòng
+        foreach (var nguoiChoi in runner.ActivePlayers)
+        {
+            tongNguoiChoi++;
+        }
+
+        // yêu cầu tối thiểu 2 người chơi
+        if (tongNguoiChoi < 2) return false;
+
+        // lấy số người chơi đã sẵn sàng
+        int daSanSang = DemNguoiSanSang();
+
+        // kiểm tra tất cả người chơi đã sẵn sàng hay chưa
+        return daSanSang == tongNguoiChoi;
     }
 
     public void CapNhatTrangThai(string noiDung, Color mau)
