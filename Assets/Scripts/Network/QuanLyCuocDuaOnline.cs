@@ -20,6 +20,10 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
     // đồng bộ mốc thòi gian kết thúc đếm ngược
     [Networked] public TickTimer BoDem { get; set; }
 
+    // đồng bộ Tick bắt đầu cuộc đua giữa Host và Client
+    [Networked] public int TickXuatPhat { get; set; }
+
+
     // thời gian đếm ngược trước khi xuất phát
     [SerializeField] private float thoiGianDemNguoc = 5f;
 
@@ -77,6 +81,9 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
 
         // đặt bộ đếm về trạng thái chưa hoạt động
         BoDem = TickTimer.None;
+
+        // đặt lại mốc thời gian xuất phát
+        TickXuatPhat = 0;
     }
 
     // cập nhật các giai đoạn xuất phát theo nhịp mạng
@@ -193,8 +200,24 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
         // tạo bộ đếm thời gian hiện thị chữ GO
         BoDem = TickTimer.CreateFromSeconds(Runner, thoiGianHienGO);
 
+        // ghi nhận tick mạng khi cuộc đua bắt đầu
+        TickXuatPhat = Runner.Tick.Raw;
+
         // chuyển sang trạng thái đang đua
         TrangThai = TrangThaiDua.DangDua;
+    }
+
+    // tính thời gian cuộc đua theo thời gian mạng
+    public float LayThoiGianDua()
+    {
+        // chưa bắt đầu cuộc đua
+        if (TrangThai != TrangThaiDua.DangDua) return 0f;
+
+        // tính số Tick đã trôi qua
+        int soTick = Runner.Tick.Raw - TickXuatPhat;
+
+        // chuyển số Tick thành giay và tránh giá trị âm
+        return Mathf.Max(0f, soTick * Runner.DeltaTime);
     }
 
     // cập nhật giao diện đếm ngược theo thời gian mạng

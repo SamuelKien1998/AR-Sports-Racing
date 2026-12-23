@@ -13165,6 +13165,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::QuanLyCuocDuaOnline
   _TrangThai: 0
+  _TickXuatPhat: 0
   thoiGianDemNguoc: 5
   thoiGianHienGO: 1
   chuDemNguoc: {fileID: 1480242595}
@@ -15028,6 +15029,7 @@ MonoBehaviour:
   dangNupGio: 0
   hudCanhBao: {fileID: 1441345124}
   chuCanhBao: {fileID: 1564056744}
+  cuocDuaOnline: {fileID: 1789099896}
   viPham: 0
 --- !u!1 &2064791347
 GameObject:

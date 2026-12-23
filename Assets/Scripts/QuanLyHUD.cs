@@ -60,7 +60,11 @@ public class QuanLyHUD : MonoBehaviour
     public GameObject hudCanhBao; 
 
     // tham chiếu văn bản cảnh báo vi phạm
-    public TextMeshProUGUI chuCanhBao; 
+    public TextMeshProUGUI chuCanhBao;
+
+    // tham chiếu đến hệ thống quản lý cuộc đua Online
+    [SerializeField] private QuanLyCuocDuaOnline cuocDuaOnline;
+
 
     // tham chiếu đến xe Online của người chơi hiện tại
     private QuanLyXeOnline xeOnline;
@@ -150,11 +154,24 @@ public class QuanLyHUD : MonoBehaviour
     // cập nhật HUD thời gian
     private void CapNhatThoiGian()
     {
-        // kiểm tra tham chiếu thời gian hợp lệ
-        if (quanLyThoiGian == null || chuThoiGian == null) return;
+        // kiểm tra giao diện thời gian
+        if (chuThoiGian == null) return;
 
-        // lấy tổng thời gian đua
-        var thoiGian = quanLyThoiGian.LayTongThoiGian();
+        // khởi tạo thời gian cuộc đua
+        float thoiGian = 0f;
+
+        // lấy thời gian khi hệ thống cuộc đua Online đã hoạt động
+        if (cuocDuaOnline != null &&
+            cuocDuaOnline.Object != null &&
+            cuocDuaOnline.Object.IsValid)
+        {
+            thoiGian = cuocDuaOnline.LayThoiGianDua();
+        }
+        // lấy thời gian từ hệ thống Offline
+        else if (quanLyThoiGian != null)
+        {
+            thoiGian = quanLyThoiGian.LayTongThoiGian();
+        }
 
         // chuyển tổng thời gian thành mili giây
         var tongMiliGiay = Mathf.FloorToInt(thoiGian * 1000);
