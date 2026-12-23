@@ -65,6 +65,8 @@ public class QuanLyHUD : MonoBehaviour
     // tham chiếu đến hệ thống quản lý cuộc đua Online
     [SerializeField] private QuanLyCuocDuaOnline cuocDuaOnline;
 
+    
+
 
     // tham chiếu đến xe Online của người chơi hiện tại
     private QuanLyXeOnline xeOnline;
@@ -136,14 +138,41 @@ public class QuanLyHUD : MonoBehaviour
         chuTocDo.text = soTocDo.ToString();
     }
 
+    // gán xe Online cho HUD của người chơi
+    public void GanXeOnline(QuanLyXeOnline xeNguoiChoi)
+    {
+        // kiểm tra xe hợp lệ
+        if (xeNguoiChoi == null) return;
+
+        // chỉ nhận xe thuộc quyền điều khiển của người chơi
+        if (!xeNguoiChoi.HasStateAuthority) return;
+
+        // lưu tham chiếu xe Online
+        xeOnline = xeNguoiChoi;
+    }
+
     // cập nhật HUD vòng đua
     private void CapNhatVongDua()
     {
-        // kiểm tra tham chiếu vòng đua hợp lệ
-        if (quanLyVong == null || chuVongDua == null || xe == null) return;
+        // kiểm tra giao diện vòng đua
+        if (chuVongDua == null) return;
 
-        // lấy số vòng đã hoàn thành của xe người chơi
-        var soVong = quanLyVong.LaySoVong(xe);
+        // khởi tạo số vòng đã hoàn thành
+        int soVong = 0;
+
+        // lấy số vòng của xe Online
+        if (xeOnline != null &&
+            xeOnline.Object != null &&
+            xeOnline.Object.IsValid &&
+            xeOnline.HasInputAuthority)
+        {
+            soVong = xeOnline.SoVongDaHoanThanh;
+        }
+        // lấy số vòng của xe Offline
+        else if (quanLyVong != null && xe != null)
+        {
+            soVong = quanLyVong.LaySoVong(xe);
+        }
 
         // tính vòng đua hiện tại
         var vongHienTai = Mathf.Clamp(soVong + 1, 1, 3);

@@ -3036,6 +3036,7 @@ GameObject:
   - component: {fileID: 414482981}
   - component: {fileID: 414482982}
   - component: {fileID: 414482983}
+  - component: {fileID: 414482984}
   m_Layer: 0
   m_Name: "V\u1EA1ch Xu\u1EA5t Ph\xE1t"
   m_TagString: Untagged
@@ -3093,6 +3094,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Checkpoint
   thuTu: 0
   quanLy: {fileID: 1125680686}
+--- !u!114 &414482984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 414482980}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48dc5b20456ee3642a1f23f37e6505aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DiemKiemTraOnline
+  loaiDiem: 1
 --- !u!1 &419621934
 GameObject:
   m_ObjectHideFlags: 0
@@ -4457,14 +4471,15 @@ MonoBehaviour:
   xe: {fileID: 0}
   khoangCach: 7
   doCao: 3.5
-  tocDoBam: 8
-  tocDoXoay: 5
+  tocDoBam: 1000
+  tocDoXoay: 1000
   nhinTruoc: 6
   lopVatCan:
     serializedVersion: 2
     m_Bits: 64
   banKinhQuet: 0.3
   khoangAnToan: 0.1
+  tocDoOnDinhHuong: 50
 --- !u!1 &603349006
 GameObject:
   m_ObjectHideFlags: 0
@@ -7977,6 +7992,7 @@ GameObject:
   - component: {fileID: 1100362734}
   - component: {fileID: 1100362735}
   - component: {fileID: 1100362736}
+  - component: {fileID: 1100362737}
   m_Layer: 0
   m_Name: Checkpoint 4
   m_TagString: Untagged
@@ -8034,6 +8050,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Checkpoint
   thuTu: 4
   quanLy: {fileID: 1125680686}
+--- !u!114 &1100362737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100362733}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48dc5b20456ee3642a1f23f37e6505aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DiemKiemTraOnline
+  loaiDiem: 0
 --- !u!1 &1124935993
 GameObject:
   m_ObjectHideFlags: 0

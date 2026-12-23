@@ -21,6 +21,14 @@ public class QuanLyXeOnline : NetworkBehaviour
     // đồng bộ trạng thái cho phép người chơi điều khiển xe
     [Networked] public NetworkBool choPhepLai { get; set; }
 
+    // đồng bộ số vòng đua đã hoàn thành
+    [Networked] public int SoVongDaHoanThanh { get; set; }
+
+    // xác nhận xe đã đi qua điểm giữa đường đua
+    [Networked] public NetworkBool DaQuaDiemGiua { get; set; }
+
+    // đồng bộ trạng thái hoàn thành cuộc đua
+    [Networked] public NetworkBool DaVeDich { get; set; }
 
 
     // khởi tạo các tham chiếu cần thiết của xe Online
@@ -67,6 +75,33 @@ public class QuanLyXeOnline : NetworkBehaviour
     
     public override void Spawned()
     {
+        // chỉ Host được khởi tạo dữ liệu vòng đua
+        if (HasStateAuthority)
+        {
+            // chưa hoàn thành vòng đua nào
+            SoVongDaHoanThanh = 0;
+
+            // chưa đi qua điểm giữa đường đua
+            DaQuaDiemGiua = false;
+
+            // chưa hoàn thành cuộc đua
+            DaVeDich = false;
+        }
+
+        // chỉ xử lý xe của người chơi trên máy hiện tại
+        if (HasInputAuthority)
+        {
+            // tìm hệ thống HUD trong Scene
+            var hudVongDua = FindFirstObjectByType<QuanLyHUD>(
+                FindObjectsInactive.Include);
+
+            // gán xe online vào HUD
+            if (hudVongDua != null)
+            {
+                hudVongDua.GanXeOnline(this);
+            }
+        }
+
         // tự động thiết lập vật lý khi xe được tạo trong phòng
         ThietLapVatLyXe();
 
@@ -104,6 +139,53 @@ public class QuanLyXeOnline : NetworkBehaviour
         // gán xe của mình cho Camera theo dõi
         cameraTheoXe.DatXeTheoDoi(transform);
 
+    }
+
+    // xác nhận xe đã đi qua điểm giữa đường đua
+    public void QuaDiemGiua()
+    {
+        // chỉ Host được xác nhận
+        if (!HasStateAuthority) return;
+
+        //không xử lý khi chưa được phép lái
+        if (!choPhepLai) return;
+
+        // không xử lý xe đã về đích
+        if (DaVeDich) return;
+
+        // không xác nhận lại trong cùng 1 vòng
+        if (DaQuaDiemGiua) return;
+
+        // xác nhận xe đã đi qua điểm giữa
+        DaQuaDiemGiua = true;
+    }
+
+    // xác nhận xe đi qua vạch đích
+    public void QuaVachDich()
+    {
+        // chỉ Host được xác nhận vòng đua
+        if (!HasStateAuthority) return;
+
+        // không xử lý khi chưa được phép lái
+        if (!choPhepLai) return;
+
+        // không xử lý khi xe đã về đích
+        if (DaVeDich) return;
+
+        // xe phải đi qua điểm giữa trước
+        if (!DaQuaDiemGiua) return;
+
+        // cộng 1 vòng đua hợp lệ
+        SoVongDaHoanThanh++;
+
+        // đặt lại điều kiện cho vòng tiếp
+        DaQuaDiemGiua = false;
+
+        // xác nhận hoàn thành cuộc đua
+        if (SoVongDaHoanThanh >= 3)
+        {
+            DaVeDich = true;
+        }
     }
 
     public override void FixedUpdateNetwork()

@@ -11,7 +11,16 @@ public class CameraTheoXe : MonoBehaviour
     public LayerMask lopVatCan; // lọc các lớp vật thể mà Camera cần tránh
     public float banKinhQuet = 0.3f; // bán kính hình cầu dùng để quét vật cản Camera
     public float khoangAnToan = 0.1f; // khoảng cách lùi thêm để Camera không nằm quá sát vật cản
-    
+
+    // tốc độ làm mượt hướng di chuyển của xe
+    public float tocDoOnDinhHuong = 12f;
+
+    // lưu hướng xe đã được làm mượt
+    private Vector3 huongXeMuon;
+
+    // lưu xe đang được Camera theo dõi
+    private Transform xeTruoc;
+
 
     // cập nhật Camera sau giai đoạn update của mỗi khung hình
     private void LateUpdate()
@@ -23,8 +32,26 @@ public class CameraTheoXe : MonoBehaviour
             return;
         }
 
-        // lấy hướng phía trước của xe trong không gian thế giới
-        Vector3 huongXe = xe.forward;
+        // khởi tạo hướng khi Camera nhận xe mới
+        if (xeTruoc != xe)
+        {
+            xeTruoc = xe;
+            huongXeMuon = xe.forward;
+        }
+
+        // tính hệ số làm mượt hướng xe
+        float heSoHuong = 1f - Mathf.Exp(
+            -tocDoOnDinhHuong * Time.deltaTime);
+
+        // làm mượt sự thay đổi hướng xe
+        huongXeMuon = Vector3.Slerp(
+            huongXeMuon,
+            xe.forward,
+            heSoHuong
+         );
+
+        // sử dụng hướng đã được làm mượt
+        Vector3 huongXe = huongXeMuon.normalized;
         
         // tính vị trí mục tiêu nằm phía sau xe
         Vector3 viTriCamera = xe.position - huongXe * khoangCach;
@@ -60,7 +87,11 @@ public class CameraTheoXe : MonoBehaviour
         }
         else // khôi phục vị trí Camera mượt mà khi không còn vật cản
         {
-            transform.position = Vector3.Lerp(transform.position, viTriCamera, tocDoBam * Time.deltaTime);
+            // nội suy vị trí Camera theo tốc độ phản hồi
+            float heSoBam = 1f - Mathf.Exp(-tocDoBam * Time.deltaTime);
+
+            // làm mượt chuyển động Camera
+            transform.position = Vector3.Lerp(transform.position, viTriCamera, heSoBam);
         }
 
         // nội suy vị trí giúp Camera bám theo xe mượt mà
@@ -75,7 +106,16 @@ public class CameraTheoXe : MonoBehaviour
         // tính góc xoay mục tiêu của Camera dựa trên hướng nhìn
         Quaternion gocXoay = Quaternion.LookRotation(huongNhin);
 
-        transform.rotation = Quaternion.Slerp(transform.rotation, gocXoay, tocDoXoay * Time.deltaTime);
+        // tính hệ số xoay ổn định theo thời gian
+        float heSoXoay = 1f - Mathf.Exp(
+            -tocDoXoay * Time.deltaTime);
+
+        // làm mượt góc xoay Camera
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            gocXoay,
+            heSoXoay
+        );
     }
 
     // thay đổi chiếc xe mà Camera đang theo dõi
