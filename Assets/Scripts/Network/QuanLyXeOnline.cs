@@ -112,6 +112,9 @@ public class QuanLyXeOnline : NetworkBehaviour
             // chưa hoàn thành cuộc đua
             DaVeDich = false;
 
+            // khôi phục Layer va chạm ban đầu của xe
+            CapNhatLayerXe(false);
+
             // đặt lại trạng thái không hoàn thành cuộc đua
             KhongHoanThanh = false;
 
@@ -232,8 +235,14 @@ public class QuanLyXeOnline : NetworkBehaviour
         {
             DaVeDich = true;
 
+            // chuyển Layer để không cản trở xe đang đua
+            CapNhatLayerXe(true);
+
             // ghi nhận thời điểm xe hoàn thành đủ 3 vòng
             TickHoanThanh = Runner.Tick.Raw;
+
+            // khóa điều khiển và tự động phanh khi xe về đích
+            choPhepLai = false;
 
             // kiểm tra hệ thống quản lý cuộc đua
             if (cuocDuaOnline != null &&
@@ -242,6 +251,42 @@ public class QuanLyXeOnline : NetworkBehaviour
             {
                 // gửi thông tin xe để xác nhận người chiến thắng
                 cuocDuaOnline.XacNhanChienThang(this);
+            }
+        }
+    }
+
+    // cập nhật Layer va chạm theo trạng thái xe
+    private void CapNhatLayerXe(bool daVeDich)
+    {
+        // lấy Layer của xe đang đua
+        int layerXe = LayerMask.NameToLayer("Xe Online");
+
+        // lấy Layer của xe đã về đích
+        int layerVeDich = LayerMask.NameToLayer("Xe Đã Về Đích");
+
+        // kiểm tra 2 Layer đã tồn tại
+        if (layerXe == -1 || layerVeDich == -1)
+        {
+            Debug.LogError("Không tìm thấy Layer của xe Online!", this);
+            return;
+        }
+
+        // xác định Layer cần chuyển
+        int layerMoi = daVeDich ? layerVeDich : layerXe;
+
+        // lấy toàn bộ Collider trên xe và các đối tượng con
+        Collider[] danhSachCollider = GetComponentsInChildren<Collider>(true);
+
+        // duyệt từng Collider
+        foreach (var vaCham in danhSachCollider)
+        {
+            // lấy Layer hiện tại
+            int layerHienTai = vaCham.gameObject.layer;
+
+            // chỉ xử lý các Layer va chạm của xe
+            if (layerHienTai == layerXe || layerHienTai == layerVeDich)
+            {
+                vaCham.gameObject.layer = layerMoi;
             }
         }
     }

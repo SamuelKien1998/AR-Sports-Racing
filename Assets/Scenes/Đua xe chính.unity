@@ -4385,7 +4385,7 @@ Camera:
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 119
+    m_Bits: 1655
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -13196,6 +13196,7 @@ MonoBehaviour:
   _TrangThai: 0
   _TickXuatPhat: 0
   _TickVeDich: 0
+  thoiGianChoKetThuc: 30
   danhSachWaypoint:
   - {fileID: 1895481158}
   - {fileID: 1227227201}
