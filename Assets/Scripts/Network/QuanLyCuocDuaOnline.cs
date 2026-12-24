@@ -29,6 +29,14 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
     // đồng bộ thời điểm người chiến thắng về đích
     [Networked] public int TickVeDich { get; set; }
 
+    // đồng bộ bộ đếm kết thúc cuộc đua
+    [Networked] public TickTimer BoDemKetThuc { get; set; }
+
+    // thời gian chờ sau khi người đầu tiên về đích
+    [SerializeField] private float thoiGianChoKetThuc = 30f;
+
+
+
     [Header("Hệ thống thứ hạng")]
 
     // danh sách Waypoint theo thứ hạng đường đua
@@ -123,6 +131,9 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
         // đặt lại thời điểm về đích
         TickVeDich = 0;
 
+        // đặt lại bộ đếm kết thúc cuộc đua
+        BoDemKetThuc = TickTimer.None;
+
         // khởi tạo dữ liệu đường đua phục vụ tính thứ hạng
         TinhChieuDaiDuongDua();
 
@@ -165,6 +176,14 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
                 break;
 
             case TrangThaiDua.DangDua:
+
+                // kiểm tra điều kiện kết thúc cuộc đua
+                if (DuDieuKienKetThuc())
+                {
+                    // kết thúc và chốt kết quả toàn bộ người chơi
+                    KetThucCuocDua();
+                    break;
+                }
 
                 // kiểm tra đã đến thời điểm cập nhật thứ hạng
                 if (boDemThuHang.ExpiredOrNotRunning(Runner))
@@ -317,6 +336,129 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
 
         // ghi nhận thời điểm về đích
         TickVeDich = Runner.Tick.Raw;
+
+        // bắt đầu đếm ngược 30 giây khi có người chiến thắng
+        BoDemKetThuc = TickTimer.CreateFromSeconds(
+            Runner,
+            thoiGianChoKetThuc
+         );
+    }
+
+    // kiểm tra tất cả người chơi đã hoàn thành cuộc đua
+    private bool TatCaDaVeDich()
+    {
+        // chỉ Host được kiểm tra
+        if (!HasStateAuthority) return false;
+
+        // chưa có người chiến thắng
+        if (NguoiChienThang == PlayerRef.None) return false;
+
+        // lấy danh sách toàn bộ xe Online
+        var danhSachXe = Runner.GetAllBehaviours<QuanLyXeOnline>();
+
+        // đếm số người chơi đang kết nối
+        int soNguoiChoi = 0;
+
+        // duyệt từng người chơi trong phòng
+        foreach (var nguoiChoi in Runner.ActivePlayers)
+        {
+            soNguoiChoi++;
+
+            // mặc định người chơi chưa hoàn thành
+            bool daHoanThanh = false;
+
+            // tìm xe thuộc quyền điều khiển của người chơi
+            foreach (var xe in danhSachXe)
+            {
+                // bỏ qua xe không hợp lệ
+                if (xe == null || xe.Object == null ||
+                    !xe.Object.IsValid) continue;
+
+                // bỏ qua xe của người khác
+                if (xe.Object.InputAuthority != nguoiChoi) continue;
+
+                // lấy trạng thái hoàn thành của xe
+                daHoanThanh = xe.DaVeDich;
+                break;
+            }
+
+            // chỉ cần 1 người chưa về đích thì tiếp tục đua
+            if (!daHoanThanh) return false;
+        }
+
+        // tất cả người chơi còn kết nối đã về đích
+        return soNguoiChoi > 0;
+    }
+
+    // kiểm tra điều kiện kết thúc cuộc đua
+    private bool DuDieuKienKetThuc()
+    {
+        // chỉ Host được kiểm tra
+        if (!HasStateAuthority) return false;
+
+        // chỉ kiểm tra khi cuộc đua đang diễn ra
+        if (TrangThai != TrangThaiDua.DangDua) return false;
+
+        // chưa có người chiến thắng
+        if (NguoiChienThang == PlayerRef.None) return false;
+
+        // kết thúc khi hết thời gian chờ
+        if (BoDemKetThuc.Expired(Runner)) return true;
+
+        // kết thúc sớm nếu tất cả người chơi đã về dích
+        if (TatCaDaVeDich()) return true;
+
+        // tiếp tục cuộc đua
+        return false;
+    }
+
+    // kết thúc cuộc đua và chốt kết quả
+    private void KetThucCuocDua()
+    {
+        // chỉ Host được kết thúc cuộc đua
+        if (!HasStateAuthority) return;
+
+        // không xử lý nếu cuộc đua đã kết thúc
+        if (TrangThai != TrangThaiDua.DangDua) return;
+
+        // cập nhật thứ hạng lần cuối
+        CapNhatThuHang();
+
+        // lấy danh sách toàn bộ xe Online
+        var danhSachXe = Runner.GetAllBehaviours<QuanLyXeOnline>();
+
+        // duyệt từng xe trong phòng
+        foreach (var xe in danhSachXe)
+        {
+            // bỏ qua xe không hợp lệ
+            if (xe == null || xe.Object == null ||
+                !xe.Object.IsValid) continue;
+
+            // chỉ xử lý xe thuộc quyền quản lý của Host
+            if (!xe.HasStateAuthority) continue;
+
+            // xử lý xe chưa hoàn thành cuộc đua
+            if (!xe.DaVeDich)
+            {
+                // xác nhận trạng thái DNF
+                xe.KhongHoanThanh = true;
+
+                // không ghi nhận thời gian hoàn thành
+                xe.TickHoanThanh = 0;
+            }
+
+            // khóa quyền điều khiển xe của người chơi
+            xe.choPhepLai = false;
+        }
+
+        // dừng bộ đếm cập nhật thứ hạng
+        boDemThuHang = TickTimer.None;
+
+        // dừng bộ đếm kết thúc cuộc đua
+        BoDemKetThuc = TickTimer.None;
+
+        // chuyển toàn bộ cuộc đua sang trạng thái kết thúc
+        TrangThai = TrangThaiDua.KetThuc;
     }
 
     // tính thời gian hoàn thành của người chiến thắng

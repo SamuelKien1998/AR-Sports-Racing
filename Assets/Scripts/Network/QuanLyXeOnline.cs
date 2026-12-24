@@ -33,6 +33,10 @@ public class QuanLyXeOnline : NetworkBehaviour
     // đồng bộ trạng thái hoàn thành cuộc đua
     [Networked] public NetworkBool DaVeDich { get; set; }
 
+    // đồng bộ trạng thái không hoàn thành cuộc đua
+    [Networked] public NetworkBool KhongHoanThanh { get; set; }
+
+
     // đồng bộ thời điểm về đích của từng xe
     [Networked] public int TickHoanThanh { get; set; }
 
@@ -107,6 +111,9 @@ public class QuanLyXeOnline : NetworkBehaviour
 
             // chưa hoàn thành cuộc đua
             DaVeDich = false;
+
+            // đặt lại trạng thái không hoàn thành cuộc đua
+            KhongHoanThanh = false;
 
             // đặt lại thời điểm hoàn thành cuộc đua
             TickHoanThanh = 0;

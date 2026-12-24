@@ -192,6 +192,20 @@ public class QuanLyHUD : MonoBehaviour
         // kiểm tra giao diện thời gian
         if (chuThoiGian == null) return;
 
+        // kiểm tra người chơi không hoàn thành cuộc đua
+        if (xeOnline != null &&
+            xeOnline.Object != null &&
+            xeOnline.Object.IsValid &&
+            xeOnline.HasInputAuthority &&
+            xeOnline.KhongHoanThanh)
+        {
+            // hiện thị trạng thái DNF trên HUD thời gian
+            chuThoiGian.text = "DNF";
+
+            // dừng cập nhật thời gian thông thường
+            return;
+        }
+
         // khởi tạo thời gian cuộc đua
         float thoiGian = 0f;
 
