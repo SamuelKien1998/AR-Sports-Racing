@@ -71,6 +71,9 @@ public class QuanLyHUD : MonoBehaviour
     // tham chiếu đến xe Online của người chơi hiện tại
     private QuanLyXeOnline xeOnline;
 
+    // lưu số ô thứ hạng đã hiện trước đó
+    private int soOHangTruoc = -1;
+
     
     // các loại vi phạm trong cuộc đua
     public enum LoaiViPham
@@ -93,6 +96,9 @@ public class QuanLyHUD : MonoBehaviour
 
         // cập nhật HUD thời gian
         CapNhatThoiGian();
+
+        // cập nhật số ô thứ hạng theo số người chơi
+        CapNhatSoOHang();
 
         // cập nhật HUD thứ hạng
         CapNhatThuHang();
@@ -145,7 +151,7 @@ public class QuanLyHUD : MonoBehaviour
         if (xeNguoiChoi == null) return;
 
         // chỉ nhận xe thuộc quyền điều khiển của người chơi
-        if (!xeNguoiChoi.HasStateAuthority) return;
+        if (!xeNguoiChoi.HasInputAuthority) return;
 
         // lưu tham chiếu xe Online
         xeOnline = xeNguoiChoi;
@@ -232,14 +238,83 @@ public class QuanLyHUD : MonoBehaviour
         chuThoiGian.text = $"{phut:D2}:{giay:D2}.{miliGiay:D3}";
     }
 
+    // cập nhật số ô thứ hạng theo số người chơi
+    private void CapNhatSoOHang()
+    {
+        // kiểm tra danh sách giao diện
+        if (oHang == null || chuHang == null) return;
+
+        // mặc định hiện thị toàn bộ ô ở chế độ Offline
+        int soNguoiChoi = oHang.Length;
+
+        // kiểm tra hệ thống cuộc đua Online
+        if (cuocDuaOnline != null &&
+            cuocDuaOnline.Object != null &&
+            cuocDuaOnline.Object.IsValid)
+        {
+            // đặt lại số người chơi trước jgi đếm
+            soNguoiChoi = 0;
+
+            // đếm người chơi đang kết nối trong phòng
+            foreach (var nguoiChoi in cuocDuaOnline.Runner.ActivePlayers)
+            {
+                soNguoiChoi++;
+            }
+
+            // giới hạn số ô theo giao diện hiện có
+            soNguoiChoi = Mathf.Clamp(soNguoiChoi, 0, oHang.Length);
+
+            // không cập nhật lại giao diện nếu số lượng không đổi
+            if (soNguoiChoi == soOHangTruoc) return;
+
+            // lưu số lượng ô đang hiện thị
+            soOHangTruoc = soNguoiChoi;
+
+            // duyệt toàn bộ các ô thứ hạng
+            for (int  i = 0; i < oHang.Length; i++)
+            {
+                // xác định ô cần hiện thị
+                bool hienThi = i < soNguoiChoi;
+
+                // hiện hoặc ẩn nền ô thứ hạng
+                if (oHang[i] != null)
+                {
+                    oHang[i].gameObject.SetActive(hienThi);
+                }
+
+                // hiện hoặc ẩn chữ số thứ hạng
+                if (i < chuHang.Length && chuHang[i] != null)
+                {
+                    chuHang[i].gameObject.SetActive(hienThi);
+                }
+            }
+        }
+    }
+
     // cập nhật HUD thứ hạng
     private void CapNhatThuHang()
     {
+        // mặc định sử dụng thứ hạng Offline hiện tại
+        int hangHienThi = hangThu;
+
+        // kiểm tra xe Online của người chơi
+        if (xeOnline != null &&
+            xeOnline.Object != null &&
+            xeOnline.Object.IsValid &&
+            xeOnline.HasInputAuthority)
+        {
+            // lấy thứ hạng thực tế do Host đồng bộ
+            if (xeOnline.ThuHang > 0)
+            {
+                hangHienThi = xeOnline.ThuHang;
+            }
+        }
+
         // kiểm tra tham chiếu văn bản thứ hạng
         if (chuThuHang == null) return;
 
         // xác định hậu tố  tương ứng với thứ hạng
-        var hauTo = hangThu switch
+        var hauTo = hangHienThi switch
         {
             1 => "ST",
             2 => "ND",
@@ -248,7 +323,7 @@ public class QuanLyHUD : MonoBehaviour
         };
 
         // cập nhật thứ hạng lên giao diện
-        chuThuHang.text = $"{hangThu}{hauTo}";
+        chuThuHang.text = $"{hangHienThi}{hauTo}";
 
         // kiểm tra tham chiếu 2 mảng thứ hạng
         if (oHang == null || chuHang == null) return;
@@ -263,7 +338,7 @@ public class QuanLyHUD : MonoBehaviour
             if (oHang[i] == null || chuHang[i] == null) continue;
 
             // xác định ô thứ hạng hiện tại
-            var dangChon = i + 1 == hangThu;
+            var dangChon = i + 1 == hangHienThi;
 
             // cập nhật màu nền ô thứ hạng
             oHang[i].color = dangChon ? mauNenChon : mauNenThuong;

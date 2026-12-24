@@ -13195,6 +13195,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuanLyCuocDuaOnline
   _TrangThai: 0
   _TickXuatPhat: 0
+  _TickVeDich: 0
+  danhSachWaypoint:
+  - {fileID: 1895481158}
+  - {fileID: 1227227201}
+  - {fileID: 1187797852}
+  - {fileID: 1687959409}
+  - {fileID: 1266570083}
+  - {fileID: 466786037}
+  - {fileID: 946033211}
+  - {fileID: 1896601806}
+  - {fileID: 539888215}
+  - {fileID: 1977276676}
+  - {fileID: 1011793396}
+  - {fileID: 1533104813}
+  - {fileID: 1581345811}
+  - {fileID: 904894040}
+  vachDich: {fileID: 1895481158}
+  chuKyThuHang: 0.1
   thoiGianDemNguoc: 5
   thoiGianHienGO: 1
   chuDemNguoc: {fileID: 1480242595}

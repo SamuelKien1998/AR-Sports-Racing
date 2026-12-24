@@ -36,6 +36,17 @@ public class QuanLyXeOnline : NetworkBehaviour
     // đồng bộ thời điểm về đích của từng xe
     [Networked] public int TickHoanThanh { get; set; }
 
+    // đồng bộ thứ hạng hiện tại của xe
+    [Networked] public int ThuHang { get; set; }
+
+    // lưu tiến độ của xe trong vòng đua hiện tại
+    private float tienDoVongDua;
+
+    // lưu chỉ số đoạn đường xe đang di chuyển
+    private int doanDuongHienTai;
+
+    // xác nhận xe đã vượt qua vạch xuất phát lần đầu
+    private bool daQuaVachXuatPhat;
 
 
     // khởi tạo các tham chiếu cần thiết của xe Online
@@ -99,6 +110,18 @@ public class QuanLyXeOnline : NetworkBehaviour
 
             // đặt lại thời điểm hoàn thành cuộc đua
             TickHoanThanh = 0;
+
+            // khởi tạo thứ hạng chưa được xác định
+            ThuHang = 0;
+
+            // đặt lại tiến độ vòng đua
+            tienDoVongDua = 0f;
+
+            // chưa xác định đoạn đường hiện tại
+            doanDuongHienTai = -1;
+
+            // xe chưa qua vạch xuất phát
+            daQuaVachXuatPhat = false;
         }
 
         // chỉ xử lý xe của người chơi trên máy hiện tại
@@ -185,6 +208,9 @@ public class QuanLyXeOnline : NetworkBehaviour
         // không xử lý khi xe đã về đích
         if (DaVeDich) return;
 
+        // xác nhận xe đã vượt qua vạch xuất phát
+        daQuaVachXuatPhat = true;
+
         // xe phải đi qua điểm giữa trước
         if (!DaQuaDiemGiua) return;
 
@@ -213,6 +239,93 @@ public class QuanLyXeOnline : NetworkBehaviour
         }
     }
 
+    // cập nhật tiến độ di chuyển của xe trong vòng đua
+    private void CapNhatTienDoXe()
+    {
+        // chỉ Host được tính tiến độ
+        if (!HasStateAuthority) return;
+
+        // không cập nhật khi chưa xuất phát hoặc đã về đích
+        if (!choPhepLai || DaVeDich) return;
+
+        // kiểm tra hệ thống quản lý cuộc đua
+        if (cuocDuaOnline == null ||
+            cuocDuaOnline.Object == null ||
+            !cuocDuaOnline.Object.IsValid) return;
+
+        // lấy vị trí hiện tại của xe
+        Vector3 viTriXe = transform.position;
+
+        // tính tiến độ khi xe chưa vượt qua vạch xuất phát
+        if (!daQuaVachXuatPhat)
+        {
+            tienDoVongDua = cuocDuaOnline.TinhTienDoXuatPhat(viTriXe);
+
+            // chưa cần tính tiến độ theo Waypoint
+            return;
+        }
+
+        // xác định đoạn đường xe đang di chuyển
+        doanDuongHienTai = cuocDuaOnline.CapNhatDoanDuong(
+            viTriXe,
+            doanDuongHienTai
+         );
+
+        // dừng xử lý nếu chưa tìm được đoạn đường
+        if (doanDuongHienTai < 0) return;
+
+        // tính tiến độ theo vạch xuất phát thực tế
+        tienDoVongDua = cuocDuaOnline.TinhTienDoThucTe(
+            viTriXe,
+            doanDuongHienTai
+        );
+
+        
+       
+    }
+
+    // kiểm tra xe hiện tại có đứng trước xe khác hay không?
+    public bool DungTruocXe(QuanLyXeOnline xeKhac, PlayerRef nguoiThang)
+    {
+        // không so sánh với chính mình
+        if (xeKhac == null || xeKhac == this) return false;
+
+        // lấy định danh của 2 người chơi
+        PlayerRef nguoiChoi = Object.InputAuthority;
+        PlayerRef nguoiChoiKhac = xeKhac.Object.InputAuthority;
+
+        // ưu tiên người chiến thắng đã được Host xác nhận
+        if (nguoiThang != PlayerRef.None)
+        {
+            if (nguoiChoi == nguoiThang) return true;
+            if (nguoiChoiKhac == nguoiThang) return false;
+        }
+
+        // ưu tiên xe đã về đích
+        if (DaVeDich && !xeKhac.DaVeDich) return true;
+        if (!DaVeDich && xeKhac.DaVeDich) return false;
+
+        // so sánh thòi điểm về đích của 2 xe
+        if (DaVeDich && xeKhac.DaVeDich)
+        {
+            if (TickHoanThanh != xeKhac.TickHoanThanh)
+                return TickHoanThanh < xeKhac.TickHoanThanh;
+        }
+        else
+        {
+            // ưu tiên xe hoàn thành nhiều vòng hơn
+            if (SoVongDaHoanThanh != xeKhac.SoVongDaHoanThanh)
+                return SoVongDaHoanThanh > xeKhac.SoVongDaHoanThanh;
+
+            // so sánh tiến độ khi 2 xe cùng vòng
+            if (tienDoVongDua != xeKhac.tienDoVongDua)
+                return tienDoVongDua > xeKhac.tienDoVongDua;
+        }
+
+        // phân định thứ hạng khi 2 xe có kết quả bằng nhau
+        return nguoiChoi.PlayerId < nguoiChoiKhac.PlayerId;
+    }
+
     public override void FixedUpdateNetwork()
     {
         // dừng xử lý nếu không tìm thấy hệ thống vật lý xe
@@ -221,6 +334,9 @@ public class QuanLyXeOnline : NetworkBehaviour
         
 
         if (!HasStateAuthority) return;
+
+        // cập nhật tiến độ xe phục vụ tính thứ hạng
+        CapNhatTienDoXe();
 
         // khóa điều khiển khi chưa được phép xuất phát
         if (!choPhepLai)

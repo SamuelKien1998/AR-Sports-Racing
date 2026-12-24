@@ -29,6 +29,32 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
     // đồng bộ thời điểm người chiến thắng về đích
     [Networked] public int TickVeDich { get; set; }
 
+    [Header("Hệ thống thứ hạng")]
+
+    // danh sách Waypoint theo thứ hạng đường đua
+    [SerializeField] private Transform[] danhSachWaypoint;
+
+    // lưu chiều dài từng đoạn đường
+    private float[] chieuDaiDoan;
+
+    // lưu tổng chiều dài từ đầu vòng đến từng Waypoint
+    private float[] quangDuongTichLuy;
+
+    // lưu tổng chều dài 1 vòng đua
+    private float tongChieuDaiVong;
+
+    // tham chiếu vị trí vạch đích thực tế
+    [SerializeField] private Transform vachDich;
+
+    // lưu tiến độ của vạch đích trên đường đua
+    private float tienDoVachDich;
+
+    // khoảng thời gian giữa 2 lần cập nhật thứ hạng
+    [SerializeField] private float chuKyThuHang = 0.1f;
+
+    // bộ đếm thời gian cập nhật thứ hạng trên Host
+    private TickTimer boDemThuHang;
+
 
     // thời gian đếm ngược trước khi xuất phát
     [SerializeField] private float thoiGianDemNguoc = 5f;
@@ -96,6 +122,14 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
 
         // đặt lại thời điểm về đích
         TickVeDich = 0;
+
+        // khởi tạo dữ liệu đường đua phục vụ tính thứ hạng
+        TinhChieuDaiDuongDua();
+
+        // xác định mốc xuất phát thực tế của vòng đua
+        TinhTienDoVachDich();
+
+        
     }
 
     // cập nhật các giai đoạn xuất phát theo nhịp mạng
@@ -108,10 +142,13 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
         switch (TrangThai)
         {
             case TrangThaiDua.ChoSanSang:
+
                 // kiểm tra điều kiện và bắt đầu đếm ngược
                 BatDauDemNguoc();
                 break;
+
             case TrangThaiDua.DemNguoc:
+
                 // hủy đếm ngược nếu không còn đủ điều kiện xuất phát
                 if (quanLyNetwork == null || !quanLyNetwork.DuDieuKienXuatPhat())
                 {
@@ -126,6 +163,25 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
                 }
 
                 break;
+
+            case TrangThaiDua.DangDua:
+
+                // kiểm tra đã đến thời điểm cập nhật thứ hạng
+                if (boDemThuHang.ExpiredOrNotRunning(Runner))
+                {
+                    // tính thứ hạng toàn bộ người chơi
+                    CapNhatThuHang();
+
+                    // khởi tạo bộ đếm cho lần cập nhật tiếp theo
+                    boDemThuHang = TickTimer.CreateFromSeconds(
+                        Runner,
+                        chuKyThuHang
+                     );
+                }
+
+                break;
+
+               
         }
     }
 
@@ -215,6 +271,9 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
         // ghi nhận tick mạng khi cuộc đua bắt đầu
         TickXuatPhat = Runner.Tick.Raw;
 
+        // cho phép cập nhật thứ hạng ngay khi bắt đầu đua
+        boDemThuHang = TickTimer.None;
+
         // chuyển sang trạng thái đang đua
         TrangThai = TrangThaiDua.DangDua;
     }
@@ -284,6 +343,336 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
 
         // so sánh người chiến thắng với người chơi hiện tại
         return NguoiChienThang == Runner.LocalPlayer;
+    }
+
+    // tính chiều dài các đoạn đường và toàn bộ vòng đua
+    public void TinhChieuDaiDuongDua()
+    {
+        // kiểm tra số lượng Waypoint
+        if (danhSachWaypoint == null || danhSachWaypoint.Length < 3)
+        {
+            Debug.LogError("Danh sách Waypoint không hợp lệ", this);
+            return;
+        }
+
+        // lấy tổng số Waypoint
+        int soDem = danhSachWaypoint.Length;
+
+        // kiểm tra các Waypoint đã được gán đầy đủ
+        for (int i = 0; i < soDem; i++)
+        {
+            if (danhSachWaypoint[i] == null)
+            {
+                Debug.LogError($"Thiếu Waypoint tại Element {i}", this);
+                return;
+            }
+        }
+
+        // khởi tạo mảng lưu chiều dài từng đoạn
+        chieuDaiDoan = new float[soDem];
+
+        // khởi tạo mảng lưu quãng đường tích lũy
+        quangDuongTichLuy = new float[soDem];
+
+        // đặt lại tổng chiều dài vòng đua
+        tongChieuDaiVong = 0f;
+
+        // duyệt từng Waypoint 
+        for (int i = 0; i < soDem; i++)
+        {
+            // xác định Waypoint tiếp theo
+            int diemTiepTheo = (i + 1) % soDem;
+
+            // lưu quãng đường từ đầu vòng đến điểm hiện tại
+            quangDuongTichLuy[i] = tongChieuDaiVong;
+
+            // tính khoảng cách giữa 2 Waypoint
+            chieuDaiDoan[i] = Vector3.Distance(
+                danhSachWaypoint[i].position,
+                danhSachWaypoint[diemTiepTheo].position
+             );
+
+            // cộng chiều dài đoạn đường vào tổng chiều dài
+            tongChieuDaiVong += chieuDaiDoan[i];
+        }
+    }
+
+    // tính quãng đường xe đã đi trên 1 đoạn đường
+    public float TinhTienDoDoan(Vector3 viTriXe, int chiSoDoan)
+    {
+        // xác định Waypoint tiếp theo
+        int diemTiepTheo = (chiSoDoan + 1) % danhSachWaypoint.Length;
+
+        // lấy vị trí đầu đoạn đường
+        Vector3 diemDau = danhSachWaypoint[chiSoDoan].position;
+
+        // lấy vị trí cuối đoạn đường
+        Vector3 diemCuoi = danhSachWaypoint[diemTiepTheo].position;
+
+        // tính hướng của đoạn đường
+        Vector3 huongDuong = (diemCuoi - diemDau).normalized;
+
+        // tính Vector từ đầu đoạn đường đến xe
+        Vector3 tuDauDenXe = viTriXe - diemDau;
+
+        // chiếu vị trí xe lên hướng đoạn đường
+        float tienDo = Vector3.Dot(tuDauDenXe, huongDuong);
+
+        // giới hạn tiến độ trong chiều dài đoạn đường
+        return Mathf.Clamp(tienDo, 0f, chieuDaiDoan[chiSoDoan]);
+    }
+
+    // xác định đoạn đường gần vị trí xe nhất
+    private int TimDoanDuong(Vector3 viTriXe)
+    {
+        // kiểm tra dữ liệu đường đua
+        if (chieuDaiDoan == null || tongChieuDaiVong <= 0f)
+            return -1;
+
+        // khởi tạo khoảng cách nhỏ nhất
+        float khoangCachNhoNhat = float.MaxValue;
+
+        // lưu chỉ số đoạn đường gần nhất
+        int doanGanNhat = -1;
+
+        // duyệt toàn bộ các đoạn đường
+        for (int i = 0; i < danhSachWaypoint.Length; i++)
+        {
+            // bỏ qua đoạn đường không có chiều dài
+            if (chieuDaiDoan[i] <= 0f) continue;
+
+            // xác định Waypoint tiếp theo
+            int diemTiepTheo = (i + 1) % danhSachWaypoint.Length;
+
+            // lấy vị trí đầu và cuối đoạn đường
+            Vector3 diemDau = danhSachWaypoint[i].position;
+            Vector3 diemCuoi = danhSachWaypoint[diemTiepTheo].position;
+
+            // tính hướng đoạn đường
+            Vector3 huongDuong = (diemCuoi - diemDau).normalized;
+
+            // tính tiến độ xe trên đoạn đường
+            float tienDo = TinhTienDoDoan(viTriXe, i);
+
+            // xác định điểm gần xe nhất trên đoạn đường
+            Vector3 diemGanNhat = diemDau + huongDuong * tienDo;
+
+            // tính bình phương khoảng cách từ xe đến đoạn đường
+            float khoangCach = (viTriXe - diemGanNhat).sqrMagnitude;
+
+            // cập nhật đoạn đường gần nhất
+            if (khoangCach < khoangCachNhoNhat)
+            {
+                khoangCachNhoNhat = khoangCach;
+                doanGanNhat = i;
+            }
+        }
+
+        // trả về chỉ số đoạn đường gần nhất
+        return doanGanNhat;
+    }
+
+    // tính tổng tiến độ của xe trong vòng đua hiện tại
+    public float TinhTienDoVong(Vector3 viTriXe, int chiSoDoan)
+    {
+        // kiểm tra dữ liệu đường đua
+        if (quangDuongTichLuy == null || tongChieuDaiVong <= 0f)
+            return 0f;
+
+        // kiểm tra chỉ số đoạn đường hợp lệ
+        if (chiSoDoan < 0 || chiSoDoan >= quangDuongTichLuy.Length)
+            return 0f;
+
+        // lấy quãng đường tích lũy đến đầu đoạn hiện tại
+        float quangDuong = quangDuongTichLuy[chiSoDoan];
+
+        // tính tiến độ xe trên đoạn đường hiện tại
+        float tienDoDoan = TinhTienDoDoan(viTriXe, chiSoDoan);
+
+        // cộng tổng quãng đường xe đã di chuyển
+        float tongTienDo = quangDuong + tienDoDoan;
+
+        // giới hạn tiến độ trong phạm vi 1 vòng đua
+        return Mathf.Clamp(tongTienDo, 0f, tongChieuDaiVong);
+    }
+
+    // cập nhật đoạn đường dựa trên vị trí hiện tại của xe
+    public int CapNhatDoanDuong(Vector3 viTriXe, int doanHienTai)
+    {
+        // kiểm tra dữ liệu đường đua
+        if (chieuDaiDoan == null || tongChieuDaiVong <= 0f)
+            return -1;
+
+        // lấy tổng số đoạn đường
+        int soDoan = danhSachWaypoint.Length;
+
+        // tìm toàn bộ đường đua khi chưa xác định được đoạn hiện tại
+        if (doanHienTai < 0 || doanHienTai >= soDoan)
+            return TimDoanDuong(viTriXe);
+
+        // khởi tạo đoạn đường gấn nhất
+        int doanGanNhat = doanHienTai;
+
+        // khỏi tạo khoảng cách nhỏ nhất
+        float khoangCachNhoNhat = float.MaxValue;
+
+        // kiểm tra đoạn hiện tại và 2 đoạn liền kề
+        for (int i = -1; i <= 1; i++)
+        {
+            // tính chỉ số đoạn đường cần kiểm tra
+            int chiSo = (doanHienTai + i + soDoan) % soDoan;
+
+            // bỏ qua đoạn đường không có chiều dài
+            if (chieuDaiDoan[chiSo] <= 0f) continue;
+
+            // xác định Waypoint tiếp theo
+            int diemTiepTheo = (chiSo + 1) % soDoan;
+
+            // lấy vị trí đầu và cuối đoạn đường
+            Vector3 diemDau = danhSachWaypoint[chiSo].position;
+            Vector3 diemCuoi = danhSachWaypoint[diemTiepTheo].position;
+
+            // tính hướng đoạn đường
+            Vector3 huongDuong = (diemCuoi - diemDau).normalized;
+
+            // tính tiến độ trên đoạn đường
+            float tienDo = TinhTienDoDoan(viTriXe, chiSo);
+
+            // xác định điểm gần xe nhất trên đoạn đường
+            Vector3 diemGanNhat = diemDau + huongDuong * tienDo;
+
+            // tính bình phương khoảng cách đến xe
+            float khoangCach = (viTriXe - diemGanNhat).sqrMagnitude;
+
+            // ưu tiên đoạn hiện tại nếu khoảng cách bằng nhau
+            if (khoangCach < khoangCachNhoNhat ||
+                (khoangCach == khoangCachNhoNhat && chiSo == doanHienTai))
+            {
+                khoangCachNhoNhat = khoangCach;
+                doanGanNhat = chiSo;
+            }
+        }
+
+        // trả về đoạn đường phù hợp nhất
+        return doanGanNhat;
+    }
+
+    // xác định tiến độ của vạch đích trên đường đua
+    private void TinhTienDoVachDich()
+    {
+        // kiểm tra tham chiếu vạch đích
+        if (vachDich == null)
+        {
+            Debug.LogError("Chưa gán vạch đích", this);
+            return;
+        }
+
+        // tìm đoạn đường chứa vạch đích
+        int doanVachDich = TimDoanDuong(vachDich.position);
+
+        // kiểm tra đoạn đường hợp lệ
+        if (doanVachDich < 0)
+        {
+            Debug.LogError("Không xác định được đoạn đường của vạch đích", this);
+            return;
+        }
+
+        // tính quãng đường từ Waypoint đầu tiên đến vạch đích
+        tienDoVachDich = TinhTienDoVong(
+            vachDich.position,
+            doanVachDich
+        );
+    }
+
+    // quy đổi tiến độ xe theo vị trí vạch đích thực tế
+    public float TinhTienDoThucTe(Vector3 viTriXe, int chiSoDoan)
+    {
+        // kiểm tra dữ liệu đường đua
+        if (tongChieuDaiVong <= 0f || chieuDaiDoan == null)
+            return 0f;
+
+        // kiểm tra chỉ số đoạn đường
+        if (chiSoDoan < 0 || chiSoDoan >= chieuDaiDoan.Length)
+            return 0f;
+
+        // tính tiến độ ban đầu theo danh sách Waypoint
+        float tienDoGoc = TinhTienDoVong(viTriXe, chiSoDoan);
+
+        // trừ khoảng cách từ Waypoint đầu tiên đến vạch đích
+        float tienDoThucTe = tienDoGoc - tienDoVachDich;
+
+        // quy đổi tiến độ trong phạm vi 1 vòng đua
+        return Mathf.Repeat(tienDoThucTe, tongChieuDaiVong);
+    }
+
+    // tính tiến độ xe khi chưa vượt qua vạch xuất phát
+    public float TinhTienDoXuatPhat(Vector3 viTriXe)
+    {
+        // kiểm tra tham chiếu vạch đích
+        if (vachDich == null) return 0f;
+
+        // tính Vector từ vạch xuất phát đến xe
+        Vector3 tuVachDenXe = viTriXe - vachDich.position;
+
+        // chiếu vị trí xe lên hướng xuất phát
+        float khoangCach = Vector3.Dot(
+            tuVachDenXe,
+            vachDich.forward
+        );
+
+        // giới hạn tiến độ tối đa bằng 0 trước khi xuất phát
+        return Mathf.Min(khoangCach, 0f);
+    }
+
+    // tính thứ hạng của toàn bộ người chơi trong phóng
+    private void CapNhatThuHang()
+    {
+        // chỉ Host được tính thứ hạng
+        if (!HasStateAuthority) return;
+
+        // chỉ cập nhật khi cuộc đua đang diễn ra
+        if (TrangThai != TrangThaiDua.DangDua) return;
+
+        // lấy danh sách toàn bộ xe Online
+        var danhSachXe = Runner.GetAllBehaviours<QuanLyXeOnline>();
+
+        // duyệt từng xe cần tính thứ hạng
+        foreach (var xe in danhSachXe)
+        {
+            // bỏ qua xe không hợp lệ
+            if (xe == null || xe.Object == null ||
+                !xe.Object.IsValid || !xe.HasStateAuthority) continue;
+
+            // bỏ qua xe không có người điều khiển
+            if (xe.Object.InputAuthority == PlayerRef.None) continue;
+
+            // khởi tạo thứ hạng đầu tiên
+            int thuHang = 1;
+
+            // so sánh với những xe còn lại
+            foreach (var xeKhac in danhSachXe)
+            {
+                // bỏ qua xe không hợp lệ
+                if (xeKhac == null || xeKhac.Object == null ||
+                    !xeKhac.Object.IsValid) continue;
+
+                // không so sánh với chính mình
+                if (xeKhac == xe) continue;
+
+                // bỏ qua xe không có người điều khiển
+                if (xeKhac.Object.InputAuthority == PlayerRef.None)
+                    continue;
+
+                // tăng thứ hạng nếu có xe dừng trước
+                if (xeKhac.DungTruocXe(xe, NguoiChienThang))
+                {
+                    thuHang++;
+                }
+            }
+
+            // đồng bộ thứ hạng của xe đến các Client
+            xe.ThuHang = thuHang;
+        }
     }
 
     // tính thời gian hoàn thành của từng người chơi
