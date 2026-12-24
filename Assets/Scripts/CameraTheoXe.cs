@@ -1,8 +1,21 @@
 using UnityEngine;
+using UnityEngine.Playables;
 
 public class CameraTheoXe : MonoBehaviour
 {
     public Transform xe; // tham chiếu đến Transform của xe người chơi để Camera bám theo
+
+    [Header("Camera về đích Online")]
+    [SerializeField] private Transform tamCameraVeDich;
+    [SerializeField] private Transform diemDatCamera;
+    [SerializeField] private PlayableDirector timelineVeDich;
+
+    // lưu thông tin xe Online đang theo dõi
+    private QuanLyXeOnline xeOnline;
+
+    // kiểm tra Camera đã chuyển sang chế độ về đích
+    private bool dangQuayVeDich;
+
     public float khoangCach = 7f; // khoảng cách Camera duy trì phía sau xe người chơi
     public float doCao = 3.5f; // độ cao Camera so với gốc tọa độ xe người chơi
     public float tocDoBam = 8f; // điều chỉnh mức độ phản hồi khi Camera bám theo vị trí xe
@@ -21,15 +34,106 @@ public class CameraTheoXe : MonoBehaviour
     // lưu xe đang được Camera theo dõi
     private Transform xeTruoc;
 
+    // bắt đầu hiệu ứng Camera khi xe về đích
+    private void BatDauCameraVeDich()
+    {
+        // ngăn kích hoạt Timeline nhiều lần
+        if (dangQuayVeDich) return;
+
+        // kiểm tra các đối tượng cần thiết
+        if (tamCameraVeDich == null || diemDatCamera == null ||
+            timelineVeDich == null || xe == null) return;
+
+        // đánh dấu đang quay Camera về đích
+        dangQuayVeDich = true;
+
+        // đặt tâm Camera tại vị trí xe
+        tamCameraVeDich.position = xe.position;
+
+        // lấy hướng xoay ngang của xe
+        tamCameraVeDich.rotation = Quaternion.Euler(0f, xe.eulerAngles.y, 0f);
+
+        // đưa Timeline về thời điểm bắt đầu
+        timelineVeDich.time = 0;
+
+        // cập nhật trạng thái tại Frame đầu tiên
+        timelineVeDich.Evaluate();
+
+        // phát hiệu ứng Camera về đích
+        timelineVeDich.Play();
+    }
+
+    // cập nhật Camera trong quá trình quay về đích
+    private void CapNhatCameraVeDich()
+    {
+        // kiểm tra các đối tượng cần thiết
+        if (xe == null || tamCameraVeDich == null ||
+            diemDatCamera == null) return;
+
+        // cập nhật tâm Camera theo vị trí xe
+        tamCameraVeDich.position = xe.position;
+
+        // cập nhật hướng xoay ngang theo xe
+        tamCameraVeDich.rotation = Quaternion.Euler(0f, xe.eulerAngles.y, 0f);
+
+        // đặt Camera tại vị trí được Timeline điều khiển
+        transform.position = diemDatCamera.position;
+
+        // xác định điểm nhìn cao hơn vị trí gốc của xe 1 mét
+        Vector3 diemNhin = xe.position + Vector3.up * 1f;
+
+        // hướng Camera về phía xe
+        transform.LookAt(diemNhin);
+    }
+
+    // kết thúc chế độ Camera về đích
+    private void DungCameraVeDich()
+    {
+        // bỏ qua nếu Camera chưa chuyển sang chế độ về đích
+        if (!dangQuayVeDich) return;
+
+        // dừng Timeline nếu còn tồn tại
+        if (timelineVeDich != null)
+        {
+            timelineVeDich.Stop();
+            timelineVeDich.time = 0;
+        }
+
+        // khôi phục chế độ Camera thông thướng
+        dangQuayVeDich = false;
+    }
 
     // cập nhật Camera sau giai đoạn update của mỗi khung hình
     private void LateUpdate()
     {
-        // kiểm tra xe người chơi đã được tham chiếu hay chưa?
+        // dừng hiệu ứng khi không còn xe để theo dõi
         if (xe == null)
         {
-            // bỏ qua cập nhật Camera nếu chưa có xe
+            DungCameraVeDich();
             return;
+        }
+
+        // kiểm tra xe Online của người chơi hiện tại đã về đích
+        if (xeOnline != null &&
+            xeOnline.Object != null &&
+             xeOnline.Object.IsValid &&
+             xeOnline.HasInputAuthority &&
+             xeOnline.DaVeDich)
+        {
+            // bắt đầu Timeline 1 lần
+            BatDauCameraVeDich();
+
+            // cập nhật Camera điện ảnh
+            if (dangQuayVeDich)
+            {
+                CapNhatCameraVeDich();
+                return;
+            }
+        }
+        else
+        {
+            // khôi phục Camera khi bắt đầu cuộc đua mới
+            DungCameraVeDich();
         }
 
         // khởi tạo hướng khi Camera nhận xe mới
@@ -122,5 +226,8 @@ public class CameraTheoXe : MonoBehaviour
     public void DatXeTheoDoi(Transform xeMoi)
     {
         xe = xeMoi;
+
+        // lấy thông tin xe Online đang được Camera theo dõi
+        xeOnline = xeMoi != null ? xeMoi.GetComponent<QuanLyXeOnline>() : null;
     }
 }
