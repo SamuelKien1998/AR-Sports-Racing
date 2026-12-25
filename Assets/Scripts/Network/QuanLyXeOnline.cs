@@ -137,6 +137,16 @@ public class QuanLyXeOnline : NetworkBehaviour
         // chỉ xử lý xe của người chơi trên máy hiện tại
         if (HasInputAuthority)
         {
+            // tìm giao diện về đích Online trong Scene
+            GiaoDienVeDichOnline giaoDienVeDich =
+                FindFirstObjectByType<GiaoDienVeDichOnline>();
+
+            // truyền thông tin xe của người chơi hiện tại
+            if (giaoDienVeDich != null)
+            {
+                giaoDienVeDich.DatXeTheoDoi(this);
+            }
+
             // tìm hệ thống HUD trong Scene
             var hudVongDua = FindFirstObjectByType<QuanLyHUD>(
                 FindObjectsInactive.Include);
