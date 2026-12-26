@@ -35,6 +35,10 @@ public class GiaoDienKetQuaOnline : MonoBehaviour
     // kiểm tra các nút đã được mở khóa
     private bool daMoKhoaNut;
 
+    // hàng kết quả đang được lựa chọn
+    private HangKetQuaOnline hangDangChon;
+
+
     // thiết lập trạng thái tương tác của các nút chức năng
     private void DatTrangThaiNut(bool choPhep)
     {
@@ -85,6 +89,9 @@ public class GiaoDienKetQuaOnline : MonoBehaviour
         // lấy hàng tương ứng với thứ hạng
         HangKetQuaOnline hang = danhSachHang[chiSo];
 
+        // đăng ký sự kiện lựa chọn người chơi
+        DangKyLuaChon(hang);
+
         // bỏ qua nếu hàng chưa được gán
         if (hang == null) return;
 
@@ -103,6 +110,9 @@ public class GiaoDienKetQuaOnline : MonoBehaviour
     public void NhanKetQua(List<DuLieuKetQuaOnline> danhSachKetQua,
         PlayerRef nguoiChoiHienTai)
     {
+        // xóa lựa chọn của cuộc đua trước
+        DatLaiLuaChon();
+
         // kiểm tra danh sách kết quả
         if (danhSachKetQua == null || danhSachKetQua.Count == 0) return;
 
@@ -140,10 +150,86 @@ public class GiaoDienKetQuaOnline : MonoBehaviour
                 ketQua.khongHoanThanh,
                 laCaNhan
              );
+
+            // kiểm tra kết quả có thuộc người chơi trên máy này không
+            if (ketQua.nguoiChoi == nguoiChoiHienTai)
+            {
+                // chuyển thứ hạng thành chỉ số trong mảng
+                int chiSoHang = ketQua.thuHang - 1;
+
+                // đảm bảo chỉ số nằm trong phạm vi danh sách
+                if (chiSoHang >= 0 && chiSoHang < danhSachHang.Length)
+                {
+                    // mặc định lựa chọn hàng của người chơi hiện tại
+                    ChonNguoiChoi(danhSachHang[chiSoHang]);
+                }
+            }
         }
 
         // phát Timeline sau khi cập nhật đầy đủ dữ liệu
         PhatTimelineKetQua();
+    }
+
+    // chuyển lựa chọn sang hàng kết quả khác
+    private void ChonNguoiChoi(HangKetQuaOnline hang)
+    {
+        // bỏ qua nếu hàng không tồn tại hoặc đã được chọn
+        if (hang == null || hang == hangDangChon)
+            return;
+
+        // tắt đường viền của hàng được chọn trước đó
+        if (hangDangChon)
+            hangDangChon.HienVienLuaChon(false);
+
+        // ghi nhớ hàng vừa được lựa chọn
+        hangDangChon = hang;
+
+        // hiện thị đường viền củ hàng mới
+        hangDangChon.HienVienLuaChon(true);
+    }
+
+    // đặt lại trạng thái lựa chọn người chơi
+    private void DatLaiLuaChon()
+    {
+        // tắt đường viền của hàng đang được chọn
+        if (hangDangChon != null)
+            hangDangChon.HienVienLuaChon(false);
+
+        // xóa thông tin hàng đã chọn
+        hangDangChon = null;
+    }
+
+    // đăng ký sự kiện lựa chọn cho 1 hàng kết quả
+    private void DangKyLuaChon(HangKetQuaOnline hang)
+    {
+        // bỏ qua nếu hàng kết quả không tồn tại
+        if (hang == null)
+            return;
+
+        // hủy đăng ký cũ để tránh gọi sự kiện nhiều lần
+        hang.KhiLuaChon -= ChonNguoiChoi;
+
+        // đăng ký xử lý khi người chơi nhấn vào hàng
+        hang.KhiLuaChon += ChonNguoiChoi;
+    }
+
+    // hủy đăng ký sự kiện khi giao diện bị hủy
+    private void OnDestroy()
+    {
+        // kiểm tra danh sách hàng kết quả
+        if (danhSachHang == null)
+            return;
+
+        // duyệt toàn bộ các hàng kết quả
+        foreach (HangKetQuaOnline hang in danhSachHang)
+        {
+            // bỏ qua hàng chưa được thiết lập
+            if (hang == null)
+                continue;
+
+            // hủy đăng ký sự kiện lựa chọn
+            hang.KhiLuaChon -= ChonNguoiChoi;
+        }
     }
 
     // bắt đầu hiệu ứng hiện thị bảng kết quả

@@ -25,6 +25,27 @@ public class HangKetQuaOnline : MonoBehaviour
     [SerializeField] private Color mauNenThuong = new Color32(32, 34, 44, 240);
     [SerializeField] private Color mauNenCaNhan = new Color32(85, 70, 15, 245);
 
+    [Header("Lựa chọn người chơi")]
+    [SerializeField] private Button nutLuaChon;
+    [SerializeField] private GameObject vienLuaChon;
+
+    // thông báo khi người chơi lựa chọn 1 hàng kết quả
+    public event System.Action<HangKetQuaOnline> KhiLuaChon;
+
+    // đăng ký sự kiện nhấn nút
+    private void OnEnable()
+    {
+        if (nutLuaChon != null)
+            nutLuaChon.onClick.AddListener(NhanLuaChon);
+    }
+
+    // hủy đăng ký sự kiện nhấn nút
+    private void OnDisable()
+    {
+        if (nutLuaChon != null)
+            nutLuaChon.onClick.RemoveListener(NhanLuaChon);
+    }
+
     // cập nhật thứ hạng và màu sắc tương ứng
     private void CapNhatThuHang(int thuHang)
     {
@@ -124,6 +145,21 @@ public class HangKetQuaOnline : MonoBehaviour
         nenHang.color = laNguoiChoiHienTai
             ? mauNenCaNhan
             : mauNenThuong;
+    }
+
+    // hiện thị hoặc ẩn đường viền lựa chọn
+    public void HienVienLuaChon(bool hien)
+    {
+        if (vienLuaChon == null)
+            return;
+
+        vienLuaChon.SetActive(hien);
+    }
+
+    // thông báo hàng kết quả được lựa chọn
+    private void NhanLuaChon()
+    {
+        KhiLuaChon?.Invoke(this);
     }
 
     // hiện thị toàn bộ thông tin của 1 người chơi
