@@ -2,6 +2,7 @@ using UnityEngine;
 using Fusion;
 using TMPro; // sử dụng hệ thống TextMeshProUGUI
 using UnityEngine.Playables;
+using System.Collections.Generic;
 
 public class QuanLyCuocDuaOnline : NetworkBehaviour
 {
@@ -410,6 +411,63 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
 
         // tiếp tục cuộc đua
         return false;
+    }
+
+    // tạo dữ liệu kết quả của 1 người chơi
+    private DuLieuKetQuaOnline TaoDuLieuKetQua(QuanLyXeOnline xe)
+    {
+        // lấy mã định danh người chơi điều khiển xe
+        PlayerRef nguoiChoi = xe.Object.InputAuthority;
+
+        // tạo dữ liệu kết quả
+        DuLieuKetQuaOnline ketQua = new DuLieuKetQuaOnline
+        {
+            nguoiChoi = nguoiChoi,
+            tenNguoiChoi = $"Player {nguoiChoi.PlayerId}",
+            thuHang = xe.ThuHang,
+            thoiGianHoanThanh = Mathf.RoundToInt(LayThoiGianHoanThanh(xe) * 1000f),
+            khongHoanThanh = xe.KhongHoanThanh
+        };
+
+        // trả về dữ liệu đã thu thập
+        return ketQua;
+    }
+
+    //thu thập kết quả của toàn bộ người chơi trong phòng
+    public List<DuLieuKetQuaOnline> LayDanhSachKetQua()
+    {
+        // tạo danh sách lưu kết quả
+        List<DuLieuKetQuaOnline> danhSachKetQua = new List<DuLieuKetQuaOnline>();
+
+        // chỉ lấy kết quả khi cuộc đua đã kết thúc
+        if (TrangThai != TrangThaiDua.KetThuc)
+        {
+            return danhSachKetQua;
+        }
+
+        // lấy toàn bộ xe Online
+        var danhSachXe = Runner.GetAllBehaviours<QuanLyXeOnline>();
+
+        // duyệt qua từng xe
+        foreach (var xe in danhSachXe)
+        {
+            // bỏ qua xe không hợp lệ
+            if (xe == null || xe.Object == null || !xe.Object.IsValid)
+                continue;
+
+            // bỏ qua xe không có người điều khiển
+            if (xe.Object.InputAuthority == PlayerRef.None)
+                continue;
+
+            // tạo dữ liệu kết quả của từng xe
+            DuLieuKetQuaOnline ketQua = TaoDuLieuKetQua(xe);
+
+            // thêm kết quả vào danh sách
+            danhSachKetQua.Add(ketQua);
+        }
+
+        // trả về toàn bộ danh sách kết quả
+        return danhSachKetQua;
     }
 
     // kết thúc cuộc đua và chốt kết quả
@@ -828,7 +886,7 @@ public class QuanLyCuocDuaOnline : NetworkBehaviour
             return 0f;
 
         // xe chưa hoàn thành cuộc đua
-        if (!xe.DaVeDich) return 0f;
+        if (!xe.DaVeDich || xe.KhongHoanThanh) return 0f;
 
         // tính số Tick từ lúc xuất phát đến khi xe về đích
         int soTick = xe.TickHoanThanh - TickXuatPhat;

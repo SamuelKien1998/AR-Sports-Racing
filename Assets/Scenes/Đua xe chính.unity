@@ -4934,6 +4934,7 @@ GameObject:
   - component: {fileID: 665135081}
   - component: {fileID: 665135080}
   - component: {fileID: 665135079}
+  - component: {fileID: 665135083}
   m_Layer: 5
   m_Name: "Giao Di\u1EC7n Multiplayer"
   m_TagString: Untagged
@@ -5003,7 +5004,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 100
+  m_SortingOrder: 30
   m_TargetDisplay: 0
 --- !u!224 &665135082
 RectTransform:
@@ -5025,6 +5026,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!225 &665135083
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 665135078}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &676896488
 GameObject:
   m_ObjectHideFlags: 0
@@ -9647,6 +9660,52 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -3078998332435339155, guid: b43e3a7283e02614c9d95ff73c602aab, type: 3}
+--- !u!1 &1177414438
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1177414440}
+  - component: {fileID: 1177414439}
+  m_Layer: 0
+  m_Name: "H\u1EC7 Th\u1ED1ng Qu\u1EA3n L\xFD Scene Online"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1177414439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1177414438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27a874074de68e4c8fc26190064436c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::QuanLySceneOnline
+  cuocDuaOnline: {fileID: 1789099896}
+  tenSceneKetQua: "K\u1EBFt Qu\u1EA3 Cu\u1ED9c \u0110ua Online"
+--- !u!4 &1177414440
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1177414438}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1178137824
 GameObject:
   m_ObjectHideFlags: 0
@@ -17784,3 +17843,4 @@ SceneRoots:
   - {fileID: 1744375202}
   - {fileID: 2019679766}
   - {fileID: 1757642762}
+  - {fileID: 1177414440}
